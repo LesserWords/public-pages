@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bolhas Cósmicas do Astro-Gato</title>
+  <style>
+    :root {
+      --bg-dark: #050711;
+      --accent-pink: #ff6ec7;
+      --accent-cyan: #00f0ff;
+      --accent-gold: #ffd166;
+      --ui-glass: rgba(12, 18, 42, 0.78);
+      --ui-border: rgba(120, 210, 255, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #111936 0%, #050711 75%, #020308 100%);
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1120px;
+      max-height: 840px;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.85),
+        0 0 35px rgba(0, 240, 255, 0.16),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+      background: #040610;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 16, 40, 0.55) 0%, rgba(4, 7, 19, 0.82) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 10;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card {
+      background: var(--ui-glass);
+      border: 2px solid var(--ui-border);
+      border-radius: 24px;
+      padding: 32px 40px;
+      max-width: 520px;
+      width: 92%;
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.65),
+        0 0 30px rgba(255, 110, 199, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      animation: floatCard 4s ease-in-out infinite;
+    }
+
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.2), rgba(255, 110, 199, 0.25));
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--accent-cyan);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.55rem);
+      font-weight: 900;
+      line-height: 1.12;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 0%, #9beeff 45%, #ff8be0 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(0, 240, 255, 0.25));
+    }
+
+    p.instructions {
+      font-size: clamp(0.95rem, 2vw, 1.08rem);
+      line-height: 1.55;
+      color: #d7e6ff;
+      margin-bottom: 20px;
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 26px;
+      text-align: center;
+    }
+
+    .tip-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.8rem;
+      color: #bfd6ff;
+    }
+
+    .tip-item strong {
+      display: block;
+      color: #ffffff;
+      font-size: 0.86rem;
+      margin-bottom: 3px;
+    }
+
+    .score-summary {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin: 18px 0 26px;
+    }
+
+    .score-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 14px 24px;
+      min-width: 140px;
+    }
+
+    .score-box .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9eb8e8;
+      margin-bottom: 4px;
+    }
+
+    .score-box .value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .score-box.best .value {
+      color: var(--accent-gold);
+      text-shadow: 0 0 14px rgba(255, 209, 102, 0.45);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      padding: 15px 42px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #fff;
+      background: linear-gradient(135deg, #ff5ec4 0%, #7c4dff 55%, #00d2ff 100%);
+      border-radius: 999px;
+      box-shadow:
+        0 8px 25px rgba(255, 94, 196, 0.45),
+        inset 0 2px 2px rgba(255, 255, 255, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow:
+        0 12px 32px rgba(0, 210, 255, 0.55),
+        inset 0 2px 3px rgba(255, 255, 255, 0.6);
+      filter: brightness(1.08);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: rgba(200, 222, 255, 0.65);
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 22px 18px;
+      }
+      .tips-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .score-summary {
+        gap: 12px;
+      }
+      .score-box {
+        padding: 10px 16px;
+        min-width: 115px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="canvas-container">
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+      <!-- Start Screen Overlay -->
+      <div id="start-overlay" class="overlay">
+        <div class="card">
+          <div class="badge">Arcade Gravidade Zero</div>
+          <h1>Bolhas Cósmicas do Astro-Gato</h1>
+          <p class="instructions">
+            Segure <strong>ESPAÇO</strong> ou <strong>CLIQUE / TOQUE</strong> para soprar bolhas. Solte para pontuar antes que os meteoros as estourem!
+          </p>
+          <div class="tips-grid">
+            <div class="tip-item">
+              <strong>Maior = Mais Pts</strong>
+              Solte antes do tamanho máx. (95px) ou ela estoura!
+            </div>
+            <div class="tip-item">
+              <strong>Cuidado com Meteoros</strong>
+              Ser atingido enquanto sopra custa 1 Vida!
+            </div>
+            <div class="tip-item">
+              <strong>Orbes Estelares</strong>
+              Capture estrelas ciano para +50 e Multiplicador 2X!
+            </div>
+          </div>
+          <button id="play-btn" class="btn">Jogar</button>
+          <div class="controls-hint">Áudio sintetizado ao vivo via Web Audio API</div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="card">
+          <div class="badge">Missão Concluída</div>
+          <h1>Sem Vidas Cósmicas!</h1>
+          <p class="instructions" id="gameover-subtitle">
+            A varinha de bolhas do Astro-Gato precisa de uma recarga rápida na base lunar.
+          </p>
+          <div class="score-summary">
+            <div class="score-box">
+              <div class="label">Pontuação Final</div>
+              <div class="value" id="final-score-val">0</div>
+            </div>
+            <div class="score-box best">
+              <div class="label">Recorde</div>
+              <div class="value" id="high-score-val">0</div>
+            </div>
+          </div>
+          <button id="replay-btn" class="btn">Jogar Novamente</button>
+          <div class="controls-hint">Pressione Enter ou Espaço para decolar novamente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. CANVAS & GAME CONSTANTS
+      // ==========================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 800;
+      const H = 600;
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const playBtn = document.getElementById('play-btn');
+      const replayBtn = document.getElementById('replay-btn');
+      const finalScoreVal = document.getElementById('final-score-val');
+      const highScoreVal = document.getElementById('high-score-val');
+
+      const STORAGE_KEY = 'astro_cat_cosmic_bubbles_highscore_v1';
+
+      const STATE = {
+        START: 'START',
+        PLAYING: 'PLAYING',
+        GAMEOVER: 'GAMEOVER'
+      };
+
+      const MIN_RADIUS = 10;
+      const MAX_RADIUS = 95;
+      const INFLATE_RATE = 44; // radius units per second
+
+      // ==========================================
+      // 2. WEB AUDIO API SYNTHESIZER
+      // ==========================================
+      class SoundSynth {
+        constructor() {
+          this.ctx = null;
+          this.inflateOsc = null;
+          this.inflateLfo = null;
+          this.inflateGain = null;
+          this.muted = false;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        startInflate() {
+          this.init();
+          if (!this.ctx || this.muted) return;
+          this.stopInflate();
+
+          const now = this.ctx.currentTime;
+          this.inflateOsc = this.ctx.createOscillator();
+          this.inflateGain = this.ctx.createGain();
+
+          // Gentle vibrato for dreamy soap bubble inflation
+          this.inflateLfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          this.inflateLfo.frequency.setValueAtTime(10, now);
+          lfoGain.gain.setValueAtTime(6, now);
+          this.inflateLfo.connect(lfoGain);
+          lfoGain.connect(this.inflateOsc.frequency);
+
+          this.inflateOsc.type = 'sine';
+          this.inflateOsc.frequency.setValueAtTime(210, now);
+
+          this.inflateGain.gain.setValueAtTime(0.001, now);
+          this.inflateGain.gain.exponentialRampToValueAtTime(0.11, now + 0.08);
+
+          this.inflateOsc.connect(this.inflateGain);
+          this.inflateGain.connect(this.ctx.destination);
+
+          this.inflateOsc.start(now);
+          this.inflateLfo.start(now);
+        }
+
+        updateInflate(radius) {
+          if (!this.ctx || !this.inflateOsc || this.muted) return;
+          const ratio = Math.max(0, Math.min(1, (radius - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS)));
+          const targetFreq = 210 + ratio * 520;
+          this.inflateOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.03);
+        }
+
+        stopInflate() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (this.inflateGain) {
+            try {
+              this.inflateGain.gain.cancelScheduledValues(now);
+              this.inflateGain.gain.setValueAtTime(Math.max(0.001, this.inflateGain.gain.value), now);
+              this.inflateGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+            } catch (e) {}
+          }
+          const osc = this.inflateOsc;
+          const lfo = this.inflateLfo;
+          this.inflateOsc = null;
+          this.inflateLfo = null;
+          this.inflateGain = null;
+
+          setTimeout(() => {
+            try { if (osc) osc.stop(); } catch (e) {}
+            try { if (lfo) lfo.stop(); } catch (e) {}
+          }, 80);
+        }
+
+        playPop(isDamage = false) {
+          this.init();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+
+          // 1. Crisp noise burst
+          const bufferSize = Math.floor(this.ctx.sampleRate * (isDamage ? 0.22 : 0.11));
+          const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+
+          const whiteNoise = this.ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = isDamage ? 'lowpass' : 'bandpass';
+          filter.frequency.setValueAtTime(isDamage ? 480 : 1600, now);
+          filter.frequency.exponentialRampToValueAtTime(isDamage ? 110 : 420, now + (isDamage ? 0.2 : 0.1));
+
+          const noiseGain = this.ctx.createGain();
+          noiseGain.gain.setValueAtTime(isDamage ? 0.32 : 0.22, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + (isDamage ? 0.21 : 0.1));
+
+          whiteNoise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(this.ctx.destination);
+          whiteNoise.start(now);
+
+          // 2. Rapid frequency drop sine pop
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = isDamage ? 'sawtooth' : 'sine';
+          osc.frequency.setValueAtTime(isDamage ? 260 : 680, now);
+          osc.frequency.exponentialRampToValueAtTime(isDamage ? 55 : 140, now + (isDamage ? 0.24 : 0.11));
+
+          oscGain.gain.setValueAtTime(isDamage ? 0.22 : 0.18, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + (isDamage ? 0.24 : 0.11));
+
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + (isDamage ? 0.25 : 0.12));
+        }
+
+        playChime(isStarBonus = false, bubbleRadius = 40) {
+          this.init();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+
+          // Happy arpeggio chime
+          const notes = isStarBonus
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5] // C5, E5, G5, C6, E6
+            : bubbleRadius >= 55
+              ? [440, 554.37, 659.25, 880] // A4 major arpeggio
+              : [392, 493.88, 587.33]; // G4 major triad
+
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isStarBonus ? 'triangle' : 'sine';
+            const startTime = now + idx * 0.055;
+            const duration = isStarBonus ? 0.28 : 0.22;
+
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(isStarBonus ? 0.15 : 0.11, startTime + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+          });
+        }
+      }
+
+      const sound = new SoundSynth();
+
+      // ==========================================
+      // 3. PROCEDURAL SCENE ASSETS (STARS & MOON)
+      // ==========================================
+      // 60 twinkling white/blue stars
+      const stars = Array.from({ length: 60 }, (_, i) => ({
+        x: Math.random() * W,
+        y: Math.random() * (H * 0.82),
+        radius: 0.7 + Math.random() * 1.9,
+        baseAlpha: 0.35 + Math.random() * 0.55,
+        speed: 1.2 + Math.random() * 3.2,
+        phase: Math.random() * Math.PI * 2,
+        isCross: i < 12, // 12 bright 4-point sparkle stars like the reference image
+        tint: Math.random() > 0.45 ? '#ffffff' : '#9be7ff'
+      }));
+
+      // Decorative background bubbles for Start Screen / ambience
+      const ambientBubbles = [
+        { x: 545, y: 80, r: 44, phase: 0.4 },
+        { x: 720, y: 82, r: 38, phase: 1.7 },
+        { x: 462, y: 120, r: 21, phase: 2.8 },
+        { x: 642, y: 185, r: 68, phase: 0.9 },
+        { x: 472, y: 196, r: 23, phase: 4.1 },
+        { x: 538, y: 174, r: 11, phase: 5.2 },
+        { x: 752, y: 245, r: 32, phase: 3.3 },
+        { x: 668, y: 318, r: 34, phase: 1.1 },
+        { x: 548, y: 382, r: 29, phase: 2.2 },
+        { x: 618, y: 365, r: 13, phase: 4.7 },
+        { x: 595, y: 428, r: 9, phase: 0.2 }
+      ];
+
+      // Lunar craters & moon rocks (Foreground bottom 25%)
+      const lunarCraters = [
+        { x: 55, y: 442, rx: 34, ry: 10 },
+        { x: 145, y: 505, rx: 42, ry: 13 },
+        { x: 350, y: 462, rx: 28, ry: 8 },
+        { x: 455, y: 532, rx: 38, ry: 12 },
+        { x: 495, y: 575, rx: 32, ry: 11 },
+        { x: 590, y: 515, rx: 25, ry: 8 },
+        { x: 735, y: 545, rx: 30, ry: 9 }
+      ];
+
+      const moonRocks = [
+        { x: 640, y: 468, rx: 30, ry: 20, shade: '#8d929c' },
+        { x: 625, y: 538, rx: 46, ry: 31, shade: '#878b94' },
+        { x: 678, y: 562, rx: 20, ry: 14, shade: '#9297a0' },
+        { x: 252, y: 574, rx: 16, ry: 11, shade: '#858992' },
+        { x: 110, y: 582, rx: 14, ry: 9, shade: '#8a8f99' },
+        { x: 428, y: 568, rx: 12, ry: 8, shade: '#8d929c' },
+        { x: 538, y: 488, rx: 14, ry: 9, shade: '#878b94' },
+        { x: 760, y: 585, rx: 15, ry: 10, shade: '#898e98' },
+        { x: 602, y: 586, rx: 16, ry: 11, shade: '#858992' }
+      ];
+
+      // Pre-generate surface pebble speckles so they don't flicker
+      const lunarPebbles = Array.from({ length: 140 }, () => ({
+        x: Math.random() * W,
+        y: 420 + Math.random() * 180,
+        r: 1 + Math.random() * 2.6,
+        dark: Math.random() > 0.5
+      }));
+
+      // ==========================================
+      // 4. GAME STATE VARIABLES
+      // ==========================================
+      let gameState = STATE.START;
+      let score = 0;
+      let highScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      let lives = 3;
+      let elapsedTime = 0;
+      let gamePlayTime = 0;
+
+      // Multiplier state
+      let multiplier = 1;
+      let multiplierTimer = 0;
+
+      // Player & Bubble Inflation state
+      let isHoldingInput = false;
+      let inflatingBubble = null; // { radius, wobblePhase }
+      let stunTimer = 0;
+      let hurtFlashTimer = 0;
+      let catExpression = 'happy'; // 'happy' | 'blowing' | 'shocked'
+      let catExpressionTimer = 0;
+
+      // Active Entities
+      let detachedBubbles = [];
+      let meteors = [];
+      let starOrbs = [];
+      let particles = [];
+      let floatingTexts = [];
+
+      // Spawner timers
+      let meteorSpawnTimer = 1.2;
+      let starOrbSpawnTimer = 3.5;
+
+      // Astro-Cat Anchor & Wand Tip coordinates (updated per frame)
+      const catState = {
+        baseX: 255,
+        baseY: 325,
+        bobY: 0,
+        wandTipX: 405,
+        wandTipY: 280
+      };
+
+      // ==========================================
+      // 5. HELPER & ENTITY SPAWN FUNCTIONS
+      // ==========================================
+      function saveHighScore() {
+        if (score > highScore) {
+          highScore = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(highScore));
+          } catch (e) {}
+        }
+      }
+
+      function addFloatingText(text, x, y, color = '#ffffff', scale = 1) {
+        floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -55,
+          alpha: 1,
+          life: 1.15,
+          maxLife: 1.15,
+          color,
+          scale
+        });
+      }
+
+      function spawnBubblePopParticles(x, y, radius, paletteType = 'rainbow') {
+        const count = Math.floor(16 + Math.min(10, radius * 0.12));
+        const rainbowColors = ['#00f0ff', '#ff5ec4', '#ffe066', '#b56bff', '#72ff9d', '#ffffff'];
+        const damageColors = ['#ff4d6d', '#ff9e00', '#ffd166', '#ffffff', '#ff758f'];
+        const colors = paletteType === 'damage' ? damageColors : rainbowColors;
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = 45 + Math.random() * (95 + radius * 0.8);
+          particles.push({
+            x: x + Math.cos(angle) * (radius * 0.35),
+            y: y + Math.sin(angle) * (radius * 0.35),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 15,
+            radius: 2 + Math.random() * 3.8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            life: 0.45 + Math.random() * 0.45,
+            maxLife: 0.85,
+            sparkle: Math.random() > 0.4
+          });
+        }
+      }
+
+      function spawnMeteor() {
+        const difficulty = Math.min(2.4, 1 + gamePlayTime * 0.022);
+        const radius = 15 + Math.random() * 17;
+        const y = 65 + Math.random() * 315;
+        const speed = (105 + Math.random() * 95) * difficulty;
+        const vy = (Math.random() - 0.5) * 32;
+
+        // Generate jagged polygon vertices
+        const vertexCount = 9 + Math.floor(Math.random() * 4);
+        const vertices = [];
+        for (let i = 0; i < vertexCount; i++) {
+          const angle = (i / vertexCount) * Math.PI * 2;
+          const dist = radius * (0.76 + Math.random() * 0.34);
+          vertices.push({ angle, dist });
+        }
+
+        // Small crater details on the meteor
+        const craters = [
+          { cx: -radius * 0.25, cy: -radius * 0.15, r: radius * 0.22 },
+          { cx: radius * 0.22, cy: radius * 0.2, r: radius * 0.16 }
+        ];
+
+        meteors.push({
+          x: W + radius + 20,
+          y,
+          vx: -speed,
+          vy,
+          radius,
+          angle: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.5,
+          vertices,
+          craters
+        });
+      }
+
+      function spawnStarOrb() {
+        const y = 85 + Math.random() * 270;
+        starOrbs.push({
+          x: W + 25,
+          y,
+          baseY: y,
+          vx: -(68 + Math.random() * 45),
+          radius: 14,
+          phase: Math.random() * Math.PI * 2,
+          angle: 0
+        });
+      }
+
+      // ==========================================
+      // 6. INPUT & CORE MECHANICS
+      // ==========================================
+      function beginBlowing() {
+        if (gameState !== STATE.PLAYING) return;
+        isHoldingInput = true;
+        if (stunTimer > 0) return;
+
+        if (!inflatingBubble) {
+          inflatingBubble = {
+            radius: MIN_RADIUS,
+            wobblePhase: Math.random() * Math.PI * 2
+          };
+          catExpression = 'blowing';
+          sound.startInflate();
+        }
+      }
+
+      function releaseBubble() {
+        isHoldingInput = false;
+        if (gameState !== STATE.PLAYING || !inflatingBubble) return;
+
+        const r = inflatingBubble.radius;
+        inflatingBubble = null;
+        sound.stopInflate();
+
+        // Calculate score: Math.floor((radius / 10) ** 2)
+        const basePoints = Math.max(1, Math.floor(Math.pow(r / 10, 2)));
+        const earned = basePoints * multiplier;
+        score += earned;
+        saveHighScore();
+
+        // Spawn detached floating bubble from wand tip
+        const startX = catState.wandTipX + r * 0.92;
+        const startY = catState.wandTipY - r * 0.15;
+
+        detachedBubbles.push({
+          x: startX,
+          y: startY,
+          radius: r,
+          vx: 42 + Math.random() * 34 + (100 - r) * 0.25,
+          vy: -(48 + Math.random() * 35 + r * 0.32),
+          wobblePhase: Math.random() * Math.PI * 2,
+          wobbleSpeed: 2.4 + Math.random() * 1.8,
+          hueShift: Math.random() * Math.PI * 2
+        });
+
+        catExpression = 'happy';
+        catExpressionTimer = 0.45;
+
+        // Floating combat text & celebratory particles
+        const label = multiplier > 1 ? `+${earned} (2X!)` : `+${earned}`;
+        const textColor = r >= 65 ? '#ffd166' : multiplier > 1 ? '#00f0ff' : '#9beeff';
+        addFloatingText(label, catState.wandTipX + 20, catState.wandTipY - 24, textColor, r >= 60 ? 1.25 : 1.0);
+        spawnBubblePopParticles(catState.wandTipX + r * 0.6, catState.wandTipY, r * 0.55, 'rainbow');
+        sound.playChime(false, r);
+      }
+
+      function triggerOverpop() {
+        if (!inflatingBubble) return;
+        const r = inflatingBubble.radius;
+        const popX = catState.wandTipX + r * 0.85;
+        const popY = catState.wandTipY - r * 0.1;
+
+        inflatingBubble = null;
+        isHoldingInput = false;
+        stunTimer = 0.85; // Brief stun
+        catExpression = 'shocked';
+        catExpressionTimer = 0.85;
+
+        sound.stopInflate();
+        sound.playPop(false);
+        spawnBubblePopParticles(popX, popY, r, 'rainbow');
+        addFloatingText('ESTOUROU!', catState.wandTipX + 15, catState.wandTipY - 28, '#ff6ec7', 1.25);
+      }
+
+      function triggerMeteorHitInflating(meteor) {
+        if (!inflatingBubble) return;
+        const r = inflatingBubble.radius;
+        const popX = catState.wandTipX + r * 0.85;
+        const popY = catState.wandTipY - r * 0.1;
+
+        inflatingBubble = null;
+        isHoldingInput = false;
+        lives = Math.max(0, lives - 1);
+        stunTimer = 0.95;
+        hurtFlashTimer = 0.45;
+        catExpression = 'shocked';
+        catExpressionTimer = 1.0;
+
+        sound.stopInflate();
+        sound.playPop(true);
+        spawnBubblePopParticles(popX, popY, r, 'damage');
+        addFloatingText('-1 VIDA!', catState.wandTipX + 15, catState.wandTipY - 32, '#ff4d6d', 1.35);
+
+        if (lives <= 0) {
+          endGame();
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        lives = 3;
+        gamePlayTime = 0;
+        multiplier = 1;
+        multiplierTimer = 0;
+        isHoldingInput = false;
+        inflatingBubble = null;
+        stunTimer = 0;
+        hurtFlashTimer = 0;
+        catExpression = 'happy';
+        catExpressionTimer = 0;
+
+        detachedBubbles = [];
+        meteors = [];
+        starOrbs = [];
+        particles = [];
+        floatingTexts = [];
+
+        meteorSpawnTimer = 1.1;
+        starOrbSpawnTimer = 3.2;
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        gameState = STATE.PLAYING;
+        sound.init();
+      }
+
+      function endGame() {
+        sound.stopInflate();
+        saveHighScore();
+        gameState = STATE.GAMEOVER;
+        finalScoreVal.textContent = score.toLocaleString();
+        highScoreVal.textContent = highScore.toLocaleString();
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      // Event Listeners
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (gameState === STATE.PLAYING && !e.repeat) {
+            beginBlowing();
+          } else if (gameState === STATE.START) {
+            resetGame();
+          } else if (gameState === STATE.GAMEOVER) {
+            resetGame();
+          }
+        } else if (e.code === 'Enter' && gameState !== STATE.PLAYING) {
+          e.preventDefault();
+          resetGame();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (gameState === STATE.PLAYING) {
+            releaseBubble();
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (gameState === STATE.PLAYING) {
+          beginBlowing();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (gameState === STATE.PLAYING && isHoldingInput) {
+          releaseBubble();
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        if (gameState === STATE.PLAYING && isHoldingInput) {
+          releaseBubble();
+        }
+      });
+
+      playBtn.addEventListener('click', () => resetGame());
+      replayBtn.addEventListener('click', () => resetGame());
+
+      // ==========================================
+      // 7. UPDATE LOOP
+      // ==========================================
+      function update(dt) {
+        elapsedTime += dt;
+
+        // Zero-gravity gentle bobbing motion for Astro-Cat
+        catState.bobY = Math.sin(elapsedTime * 2.2) * 9;
+        catState.wandTipX = 398;
+        catState.wandTipY = 258 + catState.bobY;
+
+        if (gameState !== STATE.PLAYING) {
+          return;
+        }
+
+        gamePlayTime += dt;
+
+        // Timers
+        if (stunTimer > 0) {
+          stunTimer = Math.max(0, stunTimer - dt);
+          if (stunTimer === 0 && isHoldingInput && !inflatingBubble) {
+            beginBlowing();
+          }
+        }
+        if (hurtFlashTimer > 0) {
+          hurtFlashTimer = Math.max(0, hurtFlashTimer - dt);
+        }
+        if (catExpressionTimer > 0) {
+          catExpressionTimer = Math.max(0, catExpressionTimer - dt);
+          if (catExpressionTimer === 0 && !inflatingBubble) {
+            catExpression = 'happy';
+          }
+        }
+        if (multiplierTimer > 0) {
+          multiplierTimer = Math.max(0, multiplierTimer - dt);
+          if (multiplierTimer === 0) {
+            multiplier = 1;
+          }
+        }
+
+        // 1. Update inflating bubble on wand
+        if (inflatingBubble) {
+          inflatingBubble.radius += INFLATE_RATE * dt;
+          inflatingBubble.wobblePhase += dt * 7;
+          sound.updateInflate(inflatingBubble.radius);
+
+          if (inflatingBubble.radius > MAX_RADIUS) {
+            triggerOverpop();
+          }
+        }
+
+        // 2. Spawn Meteors (gradually increasing rate & speed over time)
+        meteorSpawnTimer -= dt;
+        if (meteorSpawnTimer <= 0) {
+          spawnMeteor();
+          const minInterval = Math.max(0.42, 1.35 - gamePlayTime * 0.012);
+          const maxInterval = Math.max(0.85, 2.2 - gamePlayTime * 0.015);
+          meteorSpawnTimer = minInterval + Math.random() * (maxInterval - minInterval);
+        }
+
+        // 3. Spawn Starlight Orbs
+        starOrbSpawnTimer -= dt;
+        if (starOrbSpawnTimer <= 0) {
+          spawnStarOrb();
+          starOrbSpawnTimer = 5.0 + Math.random() * 4.5;
+        }
+
+        // 4. Update Detached Bubbles
+        for (let i = detachedBubbles.length - 1; i >= 0; i--) {
+          const b = detachedBubbles[i];
+          b.wobblePhase += b.wobbleSpeed * dt;
+          b.x += (b.vx + Math.sin(b.wobblePhase) * 18) * dt;
+          b.y += (b.vy + Math.cos(b.wobblePhase * 0.8) * 10) * dt;
+
+          // Remove once well off-screen
+          if (b.y + b.radius < -40 || b.x - b.radius > W + 40) {
+            detachedBubbles.splice(i, 1);
+          }
+        }
+
+        // 5. Update Starlight Orbs & check engulfment by detached bubbles
+        for (let i = starOrbs.length - 1; i >= 0; i--) {
+          const orb = starOrbs[i];
+          orb.phase += dt * 3.5;
+          orb.angle += dt * 1.8;
+          orb.x += orb.vx * dt;
+          orb.y = orb.baseY + Math.sin(orb.phase) * 16;
+
+          let collected = false;
+          for (let j = 0; j < detachedBubbles.length; j++) {
+            const b = detachedBubbles[j];
+            const dx = b.x - orb.x;
+            const dy = b.y - orb.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < b.radius + orb.radius * 0.75) {
+              // Collected! Award +50 bonus & trigger 2x Score multiplier for 5s
+              collected = true;
+              const bonus = 50;
+              score += bonus;
+              saveHighScore();
+              multiplier = 2;
+              multiplierTimer = 5.0;
+
+              sound.playChime(true, 80);
+              spawnBubblePopParticles(orb.x, orb.y, 35, 'rainbow');
+              addFloatingText('+50', orb.x, orb.y - 10, '#00f0ff', 1.2);
+              addFloatingText('BÔNUS 2X!', catState.wandTipX + 25, catState.wandTipY - 35, '#ffd166', 1.35);
+              break;
+            }
+          }
+
+          if (collected || orb.x < -40) {
+            starOrbs.splice(i, 1);
+          }
+        }
+
+        // 6. Update Meteors & check collisions
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.angle += m.rotSpeed * dt;
+
+          // Check collision with currently inflating bubble on the wand
+          if (inflatingBubble) {
+            const r = inflatingBubble.radius;
+            const bx = catState.wandTipX + r * 0.88;
+            const by = catState.wandTipY - r * 0.12;
+            const dist = Math.hypot(m.x - bx, m.y - by);
+            if (dist < m.radius * 0.82 + r * 0.9) {
+              triggerMeteorHitInflating(m);
+              meteors.splice(i, 1);
+              continue;
+            }
+          }
+
+          // Check collision with detached floating bubbles (harmless rainbow sparkle pop)
+          for (let j = detachedBubbles.length - 1; j >= 0; j--) {
+            const b = detachedBubbles[j];
+            const dist = Math.hypot(m.x - b.x, m.y - b.y);
+            if (dist < m.radius * 0.82 + b.radius * 0.92) {
+              sound.playPop(false);
+              spawnBubblePopParticles(b.x, b.y, b.radius, 'rainbow');
+              detachedBubbles.splice(j, 1);
+            }
+          }
+
+          if (m.x + m.radius < -50 || m.y < -60 || m.y > H + 60) {
+            meteors.splice(i, 1);
+          }
+        }
+
+        // 7. Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.97;
+          p.vy = p.vy * 0.97 + 18 * dt;
+          p.alpha = Math.max(0, p.life / p.maxLife);
+        }
+
+        // 8. Update Floating Combat Texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          ft.y += ft.vy * dt;
+          ft.vy *= 0.95;
+          ft.alpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+        }
+      }
+
+      // ==========================================
+      // 8. PROCEDURAL SCENE DRAWING
+      // ==========================================
+
+      function drawBackground() {
+        // Deep space black-blue gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#02040a');
+        bgGrad.addColorStop(0.55, '#070d24');
+        bgGrad.addColorStop(1, '#101b3b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle cosmic nebula glow on the right bubble zone
+        const nebGrad = ctx.createRadialGradient(580, 220, 20, 580, 220, 320);
+        nebGrad.addColorStop(0, 'rgba(56, 120, 255, 0.10)');
+        nebGrad.addColorStop(0.5, 'rgba(160, 60, 220, 0.05)');
+        nebGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = nebGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 60 Twinkling white/blue stars
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsedTime * s.speed + s.phase));
+          const alpha = s.baseAlpha * twinkle;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.tint;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.isCross) {
+            const flareLen = s.radius * (3.5 + twinkle * 2.5);
+            ctx.strokeStyle = '#bfeaff';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(s.x - flareLen, s.y);
+            ctx.lineTo(s.x + flareLen, s.y);
+            ctx.moveTo(s.x, s.y - flareLen);
+            ctx.lineTo(s.x, s.y + flareLen);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawEarth() {
+        const ex = 112;
+        const ey = 112;
+        const er = 72;
+
+        ctx.save();
+
+        // Outer atmospheric halo
+        const haloGrad = ctx.createRadialGradient(ex, ey, er * 0.85, ex, ey, er * 1.28);
+        haloGrad.addColorStop(0, 'rgba(80, 190, 255, 0.45)');
+        haloGrad.addColorStop(0.5, 'rgba(40, 130, 255, 0.16)');
+        haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(ex, ey, er * 1.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clip to Earth sphere
+        ctx.beginPath();
+        ctx.arc(ex, ey, er, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Ocean base gradient
+        const oceanGrad = ctx.createRadialGradient(ex - 22, ey - 22, 10, ex, ey, er);
+        oceanGrad.addColorStop(0, '#4fc3f7');
+        oceanGrad.addColorStop(0.45, '#1976d2');
+        oceanGrad.addColorStop(0.85, '#0d3c78');
+        oceanGrad.addColorStop(1, '#061b3a');
+        ctx.fillStyle = oceanGrad;
+        ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+
+        // Continents (green & golden-tan landmasses matching the reference image)
+        ctx.fillStyle = '#4caf50';
+        ctx.beginPath();
+        ctx.moveTo(ex - 15, ey - 58);
+        ctx.bezierCurveTo(ex + 22, ey - 55, ex + 44, ey - 25, ex + 28, ey - 2);
+        ctx.bezierCurveTo(ex + 16, ey + 15, ex - 2, ey + 5, ex - 12, ey - 14);
+        ctx.bezierCurveTo(ex - 28, ey - 28, ex - 25, ey - 48, ex - 15, ey - 58);
+        ctx.fill();
+
+        // Warm tan/olive interior highland
+        ctx.fillStyle = '#9ccc65';
+        ctx.beginPath();
+        ctx.ellipse(ex + 8, ey - 24, 16, 11, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#d4b46a';
+        ctx.beginPath();
+        ctx.ellipse(ex + 12, ey - 18, 9, 6, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lower continent
+        ctx.fillStyle = '#388e3c';
+        ctx.beginPath();
+        ctx.moveTo(ex + 14, ey + 12);
+        ctx.bezierCurveTo(ex + 38, ey + 18, ex + 45, ey + 46, ex + 22, ey + 58);
+        ctx.bezierCurveTo(ex + 6, ey + 54, ex + 4, ey + 28, ex + 14, ey + 12);
+        ctx.fill();
+
+        // Western island mass
+        ctx.fillStyle = '#43a047';
+        ctx.beginPath();
+        ctx.ellipse(ex - 42, ey + 8, 18, 12, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling white cloud bands
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineCap = 'round';
+
+        const cloudSwirls = [
+          { x: ex - 18, y: ey - 32, r: 34, s: -0.4, e: 1.3, w: 6 },
+          { x: ex + 8, y: ey - 8, r: 42, s: 0.3, e: 2.1, w: 5.5 },
+          { x: ex - 8, y: ey + 18, r: 36, s: 1.8, e: 3.6, w: 6.5 },
+          { x: ex + 15, y: ey - 40, r: 22, s: 2.5, e: 4.5, w: 4.5 },
+          { x: ex - 25, y: ey + 36, r: 28, s: -0.8, e: 0.9, w: 5 }
+        ];
+
+        cloudSwirls.forEach((c) => {
+          ctx.lineWidth = c.w;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, c.s + elapsedTime * 0.02, c.e + elapsedTime * 0.02);
+          ctx.stroke();
+        });
+
+        // Day/Night terminator & specular inner glow
+        const shadeGrad = ctx.createRadialGradient(ex - 26, ey - 28, er * 0.2, ex + 20, ey + 24, er * 1.15);
+        shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+        shadeGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+        shadeGrad.addColorStop(1, 'rgba(2, 6, 22, 0.68)');
+        ctx.fillStyle = shadeGrad;
+        ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+
+        // Bright atmospheric rim on top-left
+        ctx.strokeStyle = 'rgba(165, 230, 255, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ex, ey, er - 1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function getLunarSurfaceY(x) {
+        // Sloped lunar horizon from ~392px on the left down to ~505px on the right
+        return 392 + (x / W) * 112 + Math.sin(x * 0.015) * 6;
+      }
+
+      function drawLunarForeground() {
+        ctx.save();
+
+        // Main sloped lunar terrain path
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        ctx.lineTo(0, getLunarSurfaceY(0));
+        for (let x = 0; x <= W; x += 20) {
+          ctx.lineTo(x, getLunarSurfaceY(x));
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+
+        const moonGrad = ctx.createLinearGradient(0, 390, 0, H);
+        moonGrad.addColorStop(0, '#b5bac4');
+        moonGrad.addColorStop(0.35, '#969ba6');
+        moonGrad.addColorStop(1, '#6f747e');
+        ctx.fillStyle = moonGrad;
+        ctx.fill();
+
+        // Clip inside lunar surface for craters, shadows, and pebbles
+        ctx.save();
+        ctx.clip();
+
+        // Subtle horizon highlight
+        ctx.strokeStyle = 'rgba(235, 240, 250, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 20) {
+          const y = getLunarSurfaceY(x);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Surface pebble speckles
+        for (let i = 0; i < lunarPebbles.length; i++) {
+          const p = lunarPebbles[i];
+          ctx.fillStyle = p.dark ? 'rgba(65, 70, 80, 0.45)' : 'rgba(220, 225, 235, 0.4)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Darker grey circular/elliptical craters
+        lunarCraters.forEach((c) => {
+          // Outer rim highlight
+          ctx.fillStyle = '#aeb3bd';
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.rx + 4, c.ry + 2.5, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crater floor shadow
+          const cGrad = ctx.createLinearGradient(c.x, c.y - c.ry, c.x, c.y + c.ry);
+          cGrad.addColorStop(0, '#5a5f69');
+          cGrad.addColorStop(0.55, '#767b86');
+          cGrad.addColorStop(1, '#9297a3');
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.rx, c.ry, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Astro-Cat's soft shadow on the moon surface
+        const shadowScale = 1 - (catState.bobY + 9) * 0.008;
+        ctx.fillStyle = 'rgba(25, 28, 38, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(235, 535, 92 * shadowScale, 20 * shadowScale, 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // 3D Moon Rocks sitting on the surface
+        moonRocks.forEach((r) => {
+          // Cast shadow to the left/bottom
+          ctx.fillStyle = 'rgba(30, 34, 44, 0.48)';
+          ctx.beginPath();
+          ctx.ellipse(r.x - r.rx * 0.25, r.y + r.ry * 0.72, r.rx * 1.05, r.ry * 0.42, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rock body gradient
+          const rGrad = ctx.createRadialGradient(
+            r.x - r.rx * 0.3,
+            r.y - r.ry * 0.35,
+            r.rx * 0.1,
+            r.x,
+            r.y,
+            r.rx * 1.1
+          );
+          rGrad.addColorStop(0, '#cfd4de');
+          rGrad.addColorStop(0.55, r.shade);
+          rGrad.addColorStop(1, '#545862');
+
+          ctx.fillStyle = rGrad;
+          ctx.beginPath();
+          ctx.ellipse(r.x, r.y, r.rx, r.ry, -0.05, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 9. ASTRO-CAT CHARACTER DRAWING
+      // ==========================================
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawAstroCat() {
+        const cx = catState.baseX;
+        const cy = catState.baseY + catState.bobY;
+
+        ctx.save();
+
+        // 1. Striped Orange-and-White Tabby Tail (wagging gently on left)
+        const tailWag = Math.sin(elapsedTime * 3.2) * 8;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Base orange tail curve
+        ctx.strokeStyle = '#e67e22';
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.moveTo(cx - 58, cy + 88);
+        ctx.bezierCurveTo(cx - 115, cy + 108, cx - 142, cy + 68 + tailWag, cx - 155, cy + 40 + tailWag);
+        ctx.stroke();
+
+        // Darker tabby stripes along tail
+        ctx.strokeStyle = '#b8540c';
+        ctx.lineWidth = 6;
+        const tailPoints = [
+          { x: cx - 85, y: cy + 93 },
+          { x: cx - 108, y: cy + 88 + tailWag * 0.3 },
+          { x: cx - 128, y: cy + 74 + tailWag * 0.6 },
+          { x: cx - 142, y: cy + 58 + tailWag * 0.8 }
+        ];
+        tailPoints.forEach((pt) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 9, -0.6, 1.4);
+          ctx.stroke();
+        });
+
+        // Fluffy white tail tip
+        ctx.fillStyle = '#fff9f2';
+        ctx.beginPath();
+        ctx.arc(cx - 156, cy + 38 + tailWag, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Astronaut Life-Support Backpack
+        ctx.save();
+        ctx.translate(cx - 68, cy + 18);
+        ctx.rotate(-0.18);
+        const packGrad = ctx.createLinearGradient(-25, -45, 25, 45);
+        packGrad.addColorStop(0, '#e4e8f0');
+        packGrad.addColorStop(0.6, '#b8c0ce');
+        packGrad.addColorStop(1, '#848d9c');
+        ctx.fillStyle = packGrad;
+        drawRoundedRect(-26, -42, 48, 92, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#6d7585';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Backpack mechanical details
+        ctx.fillStyle = '#687080';
+        drawRoundedRect(-18, -28, 16, 26, 4);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-10, 24, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Astronaut Legs (floating zero-G pose)
+        // Right/Back Leg
+        ctx.save();
+        ctx.translate(cx + 15, cy + 118);
+        ctx.rotate(0.22);
+        ctx.fillStyle = '#d8dde6';
+        drawRoundedRect(-22, -10, 44, 62, 20);
+        ctx.fill();
+        // Red suit stripe on leg
+        ctx.strokeStyle = '#c84b31';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-20, 24);
+        ctx.quadraticCurveTo(0, 32, 20, 24);
+        ctx.stroke();
+        // Cute boot paw
+        ctx.fillStyle = '#e8ecf2';
+        ctx.beginPath();
+        ctx.ellipse(0, 48, 22, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Left/Front Leg
+        ctx.save();
+        ctx.translate(cx - 42, cy + 114);
+        ctx.rotate(0.32);
+        ctx.fillStyle = '#eef2f7';
+        drawRoundedRect(-24, -10, 46, 66, 22);
+        ctx.fill();
+        ctx.strokeStyle = '#c84b31';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-22, 26);
+        ctx.quadraticCurveTo(0, 34, 21, 26);
+        ctx.stroke();
+        ctx.fillStyle = '#f5f7fa';
+        ctx.beginPath();
+        ctx.ellipse(0, 52, 23, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Astronaut Torso Suit
+        const torsoGrad = ctx.createRadialGradient(cx - 10, cy + 55, 10, cx, cy + 68, 78);
+        torsoGrad.addColorStop(0, '#ffffff');
+        torsoGrad.addColorStop(0.65, '#e3e8f0');
+        torsoGrad.addColorStop(1, '#b4bcc9');
+        ctx.fillStyle = torsoGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx - 8, cy + 68, 62, 56, -0.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Waist utility belt
+        ctx.strokeStyle = '#9aa3b2';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(cx - 10, cy + 92, 56, 15, 0.08, 0.1, Math.PI - 0.1);
+        ctx.stroke();
+
+        // Chest Control Box (with red & blue buttons like reference image)
+        ctx.save();
+        ctx.translate(cx + 18, cy + 52);
+        ctx.rotate(-0.08);
+        ctx.fillStyle = '#eaedf2';
+        drawRoundedRect(-24, -18, 48, 34, 7);
+        ctx.fill();
+        ctx.strokeStyle = '#b4bcc8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Red button
+        ctx.fillStyle = '#e64a3b';
+        drawRoundedRect(-16, -9, 13, 12, 3);
+        ctx.fill();
+        // Blue button
+        ctx.fillStyle = '#4a90e2';
+        drawRoundedRect(3, -9, 13, 12, 3);
+        ctx.fill();
+        ctx.restore();
+
+        // 5. Right Arm (extended holding the Pink Bubble Wand)
+        ctx.save();
+        ctx.translate(cx + 42, cy + 42);
+        ctx.rotate(-0.48);
+        ctx.fillStyle = '#e8ecf2';
+        drawRoundedRect(0, -18, 64, 36, 16);
+        ctx.fill();
+        // Red cuff stripe
+        ctx.strokeStyle = '#c84b31';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(46, -16);
+        ctx.lineTo(46, 16);
+        ctx.stroke();
+        ctx.restore();
+
+        // Pink Bubble Wand (held in right paw)
+        const wandX = catState.wandTipX;
+        const wandY = catState.wandTipY;
+        ctx.save();
+        // Wand stem
+        ctx.strokeStyle = '#e066b5';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx + 76, cy + 32);
+        ctx.lineTo(wandX - 10, wandY + 14);
+        ctx.stroke();
+
+        // Wand ring outer
+        ctx.save();
+        ctx.translate(wandX - 4, wandY - 6);
+        ctx.rotate(0.18);
+        const wandGrad = ctx.createLinearGradient(-16, -24, 16, 24);
+        wandGrad.addColorStop(0, '#ff9ce3');
+        wandGrad.addColorStop(0.5, '#e85ec0');
+        wandGrad.addColorStop(1, '#a93589');
+        ctx.strokeStyle = wandGrad;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Ridges on wand ring
+        ctx.strokeStyle = 'rgba(255, 230, 250, 0.65)';
+        ctx.lineWidth = 1.5;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) {
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 20);
+          ctx.lineTo(Math.cos(a) * 17, Math.sin(a) * 27);
+          ctx.stroke();
+        }
+
+        // Soapy film shimmer inside the wand ring
+        const filmGrad = ctx.createLinearGradient(-10, -18, 10, 18);
+        filmGrad.addColorStop(0, 'rgba(0, 240, 255, 0.35)');
+        filmGrad.addColorStop(0.5, 'rgba(255, 110, 199, 0.3)');
+        filmGrad.addColorStop(1, 'rgba(255, 230, 102, 0.35)');
+        ctx.fillStyle = filmGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Right white paw fingers gripping the wand handle
+        ctx.fillStyle = '#f5f7fa';
+        ctx.beginPath();
+        ctx.arc(cx + 85, cy + 16, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c5ccd8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // 6. Left Arm & Bubble Solution Bottle (held on front-left)
+        ctx.save();
+        // Bottle in paw
+        ctx.save();
+        ctx.translate(cx + 6, cy + 84);
+        ctx.rotate(0.28);
+        const bottleGrad = ctx.createLinearGradient(-14, -22, 14, 22);
+        bottleGrad.addColorStop(0, '#36d1dc');
+        bottleGrad.addColorStop(0.6, '#5b86e5');
+        bottleGrad.addColorStop(1, '#8e54e9');
+        ctx.fillStyle = bottleGrad;
+        drawRoundedRect(-14, -18, 28, 38, 6);
+        ctx.fill();
+        // Pink bottle rim cap
+        ctx.fillStyle = '#d959b8';
+        drawRoundedRect(-15, -24, 30, 9, 4);
+        ctx.fill();
+        ctx.restore();
+
+        // Left arm sleeve
+        ctx.translate(cx - 46, cy + 56);
+        ctx.rotate(0.22);
+        ctx.fillStyle = '#f2f5fa';
+        drawRoundedRect(-12, -16, 58, 36, 16);
+        ctx.fill();
+
+        // Space mission patch on left shoulder
+        ctx.fillStyle = '#1d4ed8';
+        ctx.beginPath();
+        ctx.arc(6, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(6, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red cuff stripe
+        ctx.strokeStyle = '#c84b31';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(32, -15);
+        ctx.lineTo(32, 15);
+        ctx.stroke();
+
+        // Left glove paw
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(44, 2, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 7. Helmet Neck Ring (behind head)
+        ctx.save();
+        ctx.translate(cx - 2, cy + 16);
+        ctx.rotate(-0.18);
+        ctx.fillStyle = '#b4bcc8';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 68, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 8. Astronaut Helmet Back Shell + Cute Tabby Cat Head Inside
+        const hx = cx + 2;
+        const hy = cy - 42;
+        const hr = 82;
+
+        // White outer helmet shell (left/back dome)
+        ctx.save();
+        const shellGrad = ctx.createRadialGradient(hx - 35, hy - 35, 15, hx, hy, hr + 8);
+        shellGrad.addColorStop(0, '#ffffff');
+        shellGrad.addColorStop(0.7, '#dfe5ef');
+        shellGrad.addColorStop(1, '#9ca6b8');
+        ctx.fillStyle = shellGrad;
+        ctx.beginPath();
+        ctx.arc(hx - 6, hy, hr, Math.PI * 0.48, Math.PI * 1.72);
+        ctx.quadraticCurveTo(hx + 45, hy - 78, hx - 6, hy + hr);
+        ctx.fill();
+        ctx.restore();
+
+        // --- CUTE ORANGE & WHITE TABBY CAT HEAD ---
+        ctx.save();
+        ctx.translate(hx + 2, hy + 6);
+        ctx.rotate(-0.08);
+
+        // Left Ear
+        ctx.fillStyle = '#e07a24';
+        ctx.beginPath();
+        ctx.moveTo(-54, -26);
+        ctx.quadraticCurveTo(-62, -74, -22, -56);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f49cbb';
+        ctx.beginPath();
+        ctx.moveTo(-46, -30);
+        ctx.quadraticCurveTo(-52, -62, -26, -50);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right Ear
+        ctx.fillStyle = '#e07a24';
+        ctx.beginPath();
+        ctx.moveTo(14, -52);
+        ctx.quadraticCurveTo(46, -74, 48, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f49cbb';
+        ctx.beginPath();
+        ctx.moveTo(20, -48);
+        ctx.quadraticCurveTo(40, -64, 42, -30);
+        ctx.closePath();
+        ctx.fill();
+
+        // Main Orange Head Fur
+        const furGrad = ctx.createRadialGradient(-5, -15, 10, 0, 0, 65);
+        furGrad.addColorStop(0, '#f7a440');
+        furGrad.addColorStop(0.65, '#e57c23');
+        furGrad.addColorStop(1, '#be580f');
+        ctx.fillStyle = furGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 62, 54, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Forehead Tabby Stripes
+        ctx.strokeStyle = '#b54c09';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, -44);
+        ctx.lineTo(-2, -24);
+        ctx.moveTo(-16, -40);
+        ctx.lineTo(-10, -24);
+        ctx.moveTo(10, -40);
+        ctx.lineTo(6, -24);
+        ctx.stroke();
+
+        // White Cheeks & Muzzle
+        ctx.fillStyle = '#fff9f2';
+        ctx.beginPath();
+        ctx.ellipse(-20, 22, 34, 24, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(24, 20, 32, 23, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute Big Green/Hazel Eyes
+        const drawCatEye = (ex, ey, radius) => {
+          // Pale green iris
+          const irisGrad = ctx.createRadialGradient(ex, ey, radius * 0.2, ex, ey, radius);
+          irisGrad.addColorStop(0, '#9ccc65');
+          irisGrad.addColorStop(0.7, '#689f38');
+          irisGrad.addColorStop(1, '#33691e');
+          ctx.fillStyle = irisGrad;
+          ctx.beginPath();
+          ctx.arc(ex, ey, radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Big glossy dark pupil
+          const pupilScale = catExpression === 'shocked' ? 0.55 : catExpression === 'blowing' ? 0.78 : 0.72;
+          ctx.fillStyle = '#141824';
+          ctx.beginPath();
+          ctx.arc(ex + 1, ey, radius * pupilScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Specular eye catchlights
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - radius * 0.32, ey - radius * 0.32, radius * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + radius * 0.28, ey + radius * 0.28, radius * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        drawCatEye(-18, -4, 15.5);
+        drawCatEye(25, -5, 14.5);
+
+        // Cute Pink Nose
+        ctx.fillStyle = '#f2798f';
+        ctx.beginPath();
+        ctx.moveTo(2, 10);
+        ctx.lineTo(10, 10);
+        ctx.lineTo(6, 16);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mouth (changes based on blowing / happy / shocked)
+        if (catExpression === 'blowing') {
+          // Cute "O" blowing mouth with subtle air stream
+          ctx.fillStyle = '#8b2635';
+          ctx.beginPath();
+          ctx.arc(9, 25, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f2798f';
+          ctx.beginPath();
+          ctx.arc(9, 27, 4, 0, Math.PI);
+          ctx.fill();
+        } else if (catExpression === 'shocked') {
+          ctx.strokeStyle = '#8b2635';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(7, 26, 8, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Happy open cat smile like the reference image
+          ctx.fillStyle = '#8b2635';
+          ctx.beginPath();
+          ctx.moveTo(-4, 20);
+          ctx.quadraticCurveTo(6, 18, 16, 20);
+          ctx.quadraticCurveTo(14, 38, 5, 37);
+          ctx.quadraticCurveTo(-3, 36, -4, 20);
+          ctx.fill();
+
+          // Pink tongue
+          ctx.fillStyle = '#ff7b89';
+          ctx.beginPath();
+          ctx.arc(6, 30, 7.5, 0, Math.PI);
+          ctx.fill();
+
+          // Upper lip curves
+          ctx.strokeStyle = '#7f4f24';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(6, 16);
+          ctx.quadraticCurveTo(0, 22, -7, 19);
+          ctx.moveTo(6, 16);
+          ctx.quadraticCurveTo(12, 22, 19, 19);
+          ctx.stroke();
+        }
+
+        // White Whiskers
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        // Left whiskers
+        ctx.moveTo(-30, 18); ctx.lineTo(-60, 14);
+        ctx.moveTo(-30, 23); ctx.lineTo(-62, 24);
+        ctx.moveTo(-28, 28); ctx.lineTo(-56, 33);
+        // Right whiskers
+        ctx.moveTo(35, 16); ctx.lineTo(62, 12);
+        ctx.moveTo(35, 21); ctx.lineTo(64, 21);
+        ctx.moveTo(33, 26); ctx.lineTo(58, 30);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 9. Clear Round Glass Helmet Visor & Ear Pivot Cap
+        ctx.save();
+        // Glass dome rim
+        const visorGrad = ctx.createRadialGradient(hx + 18, hy - 25, 12, hx + 4, hy, hr);
+        visorGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+        visorGrad.addColorStop(0.75, 'rgba(150, 220, 255, 0.08)');
+        visorGrad.addColorStop(0.95, 'rgba(190, 238, 255, 0.28)');
+        visorGrad.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+
+        ctx.fillStyle = visorGrad;
+        ctx.beginPath();
+        ctx.arc(hx + 2, hy + 2, hr - 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(215, 242, 255, 0.65)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Curved glossy highlight reflection on helmet glass
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(hx + 2, hy + 2, hr - 12, -Math.PI * 0.42, -Math.PI * 0.12);
+        ctx.stroke();
+
+        // Metallic Ear Pivot Cap on side of helmet
+        ctx.fillStyle = '#c8d0dc';
+        ctx.beginPath();
+        ctx.ellipse(hx - 62, hy + 18, 13, 19, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7d8696';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#8b95a6';
+        ctx.beginPath();
+        ctx.ellipse(hx - 62, hy + 18, 7, 11, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 10. IRIDESCENT BUBBLE SHADER & ENTITIES
+      // ==========================================
+
+      function drawIridescentBubble(x, y, radius, isInflating = false, stretchToWand = false) {
+        ctx.save();
+
+        // If currently inflating on the wand, draw the stretchy soap tear-drop neck attached to the wand ring!
+        if (isInflating && stretchToWand) {
+          const wx = catState.wandTipX;
+          const wy = catState.wandTipY - 4;
+
+          const neckGrad = ctx.createLinearGradient(wx, wy, x, y);
+          neckGrad.addColorStop(0, 'rgba(255, 110, 199, 0.55)');
+          neckGrad.addColorStop(0.5, 'rgba(0, 240, 255, 0.45)');
+          neckGrad.addColorStop(1, 'rgba(140, 90, 255, 0.15)');
+
+          ctx.fillStyle = neckGrad;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy - 16);
+          ctx.quadraticCurveTo((wx + x) * 0.48, wy - 10, x - radius * 0.45, y - radius * 0.85);
+          ctx.arc(x, y, radius, -Math.PI * 0.65, Math.PI * 0.65);
+          ctx.quadraticCurveTo((wx + x) * 0.48, wy + 12, wx, wy + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Iridescent rim stroke on the tear-drop neck
+          ctx.strokeStyle = 'rgba(160, 240, 255, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Main Iridescent Soap Bubble Radial Gradient (semi-transparent cyan, magenta, yellow, purple stops)
+        const grad = ctx.createRadialGradient(
+          x - radius * 0.28,
+          y - radius * 0.28,
+          radius * 0.08,
+          x,
+          y,
+          radius
+        );
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.08)');
+        grad.addColorStop(0.35, 'rgba(0, 240, 255, 0.12)');
+        grad.addColorStop(0.62, 'rgba(155, 80, 255, 0.24)');
+        grad.addColorStop(0.82, 'rgba(255, 70, 200, 0.44)');
+        grad.addColorStop(0.93, 'rgba(255, 230, 90, 0.58)');
+        grad.addColorStop(1.0, 'rgba(0, 245, 255, 0.85)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Secondary diagonal rainbow sheen for authentic soap-bubble look
+        const sheenGrad = ctx.createLinearGradient(
+          x - radius,
+          y + radius,
+          x + radius,
+          y - radius
+        );
+        sheenGrad.addColorStop(0, 'rgba(0, 255, 200, 0.22)');
+        sheenGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+        sheenGrad.addColorStop(0.85, 'rgba(255, 210, 60, 0.28)');
+        sheenGrad.addColorStop(1, 'rgba(255, 80, 200, 0.38)');
+        ctx.fillStyle = sheenGrad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Danger pulsing ring if inflating near MAX_RADIUS (95)
+        if (isInflating && radius > MAX_RADIUS * 0.76) {
+          const dangerRatio = (radius - MAX_RADIUS * 0.76) / (MAX_RADIUS * 0.24);
+          const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 28);
+          ctx.strokeStyle = `rgba(255, 75, 110, ${0.4 + dangerRatio * 0.6 * pulse})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Bright white specular highlight arc (top-left / top-right)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = Math.max(2, radius * 0.085);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.82, -Math.PI * 0.78, -Math.PI * 0.36);
+        ctx.stroke();
+
+        // Secondary smaller bottom-right reflection arc
+        ctx.strokeStyle = 'rgba(180, 255, 255, 0.55)';
+        ctx.lineWidth = Math.max(1.5, radius * 0.05);
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.84, Math.PI * 0.18, Math.PI * 0.42);
+        ctx.stroke();
+
+        // Tiny bright sparkle dot
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        ctx.arc(x - radius * 0.28, y - radius * 0.68, Math.max(1.5, radius * 0.055), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawMeteors() {
+        for (let i = 0; i < meteors.length; i++) {
+          const m = meteors[i];
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.angle);
+
+          // Subtle motion trail
+          const trailGrad = ctx.createLinearGradient(0, 0, m.radius * 2.4, 0);
+          trailGrad.addColorStop(0, 'rgba(255, 140, 80, 0.28)');
+          trailGrad.addColorStop(1, 'rgba(255, 140, 80, 0)');
+          ctx.fillStyle = trailGrad;
+          ctx.beginPath();
+          ctx.arc(m.radius * 0.8, 0, m.radius * 0.9, -0.6, 0.6);
+          ctx.lineTo(m.radius * 2.5, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Jagged asteroid polygon
+          const rockGrad = ctx.createRadialGradient(
+            -m.radius * 0.3,
+            -m.radius * 0.3,
+            m.radius * 0.1,
+            0,
+            0,
+            m.radius * 1.15
+          );
+          rockGrad.addColorStop(0, '#b5bac4');
+          rockGrad.addColorStop(0.55, '#7c828f');
+          rockGrad.addColorStop(1, '#454954');
+
+          ctx.fillStyle = rockGrad;
+          ctx.beginPath();
+          m.vertices.forEach((v, idx) => {
+            const vx = Math.cos(v.angle) * v.dist;
+            const vy = Math.sin(v.angle) * v.dist;
+            if (idx === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+          });
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#343842';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Crater pockmarks
+          ctx.fillStyle = 'rgba(50, 54, 64, 0.65)';
+          m.craters.forEach((c) => {
+            ctx.beginPath();
+            ctx.arc(c.cx, c.cy, c.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.restore();
+        }
+      }
+
+      function drawStarOrbs() {
+        for (let i = 0; i < starOrbs.length; i++) {
+          const orb = starOrbs[i];
+          ctx.save();
+          ctx.translate(orb.x, orb.y);
+
+          // Glowing cyan aura
+          const auraGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, orb.radius * 2.1);
+          auraGrad.addColorStop(0, 'rgba(180, 255, 255, 0.95)');
+          auraGrad.addColorStop(0.4, 'rgba(0, 240, 255, 0.45)');
+          auraGrad.addColorStop(1, 'rgba(0, 240, 255, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, orb.radius * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rotating 5-pointed cyan/white star
+          ctx.rotate(orb.angle);
+          ctx.fillStyle = '#e0ffff';
+          ctx.strokeStyle = '#00f0ff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const spikes = 5;
+          const outerR = orb.radius;
+          const innerR = orb.radius * 0.45;
+          for (let s = 0; s < spikes * 2; s++) {
+            const r = s % 2 === 0 ? outerR : innerR;
+            const a = (s * Math.PI) / spikes;
+            const sx = Math.cos(a) * r;
+            const sy = Math.sin(a) * r;
+            if (s === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      function drawParticlesAndTexts() {
+        // Particle sparks
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+
+          if (p.sparkle) {
+            // 4-point star spark
+            const r = p.radius * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(p.x - r, p.y);
+            ctx.lineTo(p.x + r, p.y);
+            ctx.moveTo(p.x, p.y - r);
+            ctx.lineTo(p.x, p.y + r);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Floating Combat Texts
+        for (let i = 0; i < floatingTexts.length; i++) {
+          const ft = floatingTexts[i];
+          ctx.save();
+          ctx.globalAlpha = ft.alpha;
+          ctx.font = `900 ${Math.round(22 * ft.scale)}px "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(8, 12, 28, 0.85)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // 11. HUD OVERLAY ON CANVAS
+      // ==========================================
+      function drawCatPawIcon(x, y, active) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Helmet / Paw badge container
+        ctx.fillStyle = active ? 'rgba(255, 110, 199, 0.22)' : 'rgba(255, 255, 255, 0.06)';
+        ctx.strokeStyle = active ? '#ff79d1' : 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute Cat Paw Pads
+        ctx.fillStyle = active ? '#ffffff' : 'rgba(255, 255, 255, 0.22)';
+        // Main palm pad
+        ctx.beginPath();
+        ctx.ellipse(0, 3.5, 6.2, 4.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 toe beans
+        const toes = [
+          { tx: -6.5, ty: -2.5, a: -0.3 },
+          { tx: -2.3, ty: -5.5, a: -0.1 },
+          { tx: 2.3, ty: -5.5, a: 0.1 },
+          { tx: 6.5, ty: -2.5, a: 0.3 }
+        ];
+        toes.forEach((t) => {
+          ctx.beginPath();
+          ctx.ellipse(t.tx, t.ty, 2.2, 3.0, t.a, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      function drawHUD() {
+        ctx.save();
+
+        // Top HUD Glass Pill Bar
+        ctx.fillStyle = 'rgba(10, 16, 38, 0.68)';
+        ctx.strokeStyle = 'rgba(130, 215, 255, 0.32)';
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(235, 16, 548, 52, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        // Score
+        ctx.textAlign = 'left';
+        ctx.font = '700 12px "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#8ec5ff';
+        ctx.fillText('PONTOS', 260, 34);
+
+        ctx.font = '900 22px "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(score.toLocaleString('pt-BR'), 260, 56);
+
+        // High Score
+        ctx.font = '700 12px "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('RECORDE', 395, 34);
+
+        ctx.font = '900 22px "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#ffe599';
+        ctx.fillText(highScore.toLocaleString('pt-BR'), 395, 56);
+
+        // Active 2x Multiplier Badge
+        if (multiplier > 1 && multiplierTimer > 0) {
+          const pulse = 1 + 0.06 * Math.sin(elapsedTime * 12);
+          ctx.save();
+          ctx.translate(555, 42);
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+          ctx.strokeStyle = '#00f0ff';
+          ctx.lineWidth = 2;
+          drawRoundedRect(-48, -16, 96, 32, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.font = '900 14px "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = '#00f0ff';
+          ctx.fillText(`2X (${multiplierTimer.toFixed(1)}s)`, 0, 5);
+          ctx.restore();
+        }
+
+        // Remaining Lives (Cat-Paw Icons)
+        ctx.textAlign = 'right';
+        ctx.font = '700 12px "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#ff9ce3';
+        ctx.fillText('VIDAS', 662, 46);
+
+        for (let i = 0; i < 3; i++) {
+          drawCatPawIcon(686 + i * 36, 42, i < lives);
+        }
+
+        // Inflation Gauge near the bottom-left when blowing a bubble
+        if (inflatingBubble) {
+          const ratio = Math.min(1, (inflatingBubble.radius - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS));
+          const pts = Math.max(1, Math.floor(Math.pow(inflatingBubble.radius / 10, 2))) * multiplier;
+
+          const gx = catState.wandTipX - 45;
+          const gy = catState.wandTipY + 46;
+          const gw = 110;
+          const gh = 10;
+
+          ctx.fillStyle = 'rgba(8, 12, 28, 0.78)';
+          drawRoundedRect(gx, gy, gw, gh, 5);
+          ctx.fill();
+
+          const barGrad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+          barGrad.addColorStop(0, '#00f0ff');
+          barGrad.addColorStop(0.7, '#ff6ec7');
+          barGrad.addColorStop(1, '#ff3b5c');
+          ctx.fillStyle = barGrad;
+          drawRoundedRect(gx, gy, gw * ratio, gh, 5);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.lineWidth = 1;
+          drawRoundedRect(gx, gy, gw, gh, 5);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.font = '800 13px "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = ratio > 0.8 ? '#ff5e7e' : '#ffffff';
+          ctx.fillText(`+${pts} PTS`, gx + gw / 2, gy + 25);
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 12. MAIN RENDER & ANIMATION LOOP
+      // ==========================================
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+
+        // 1. Deep Space Background & Twinkling Stars
+        drawBackground();
+
+        // 2. Detailed Earth in top-left corner
+        drawEarth();
+
+        // 3. Sloped Lunar Surface, Craters & Moon Rocks
+        drawLunarForeground();
+
+        // 4. Starlight Orbs
+        drawStarOrbs();
+
+        // 5. Detached Floating Bubbles (or decorative bubbles on Start Screen)
+        if (gameState === STATE.START) {
+          for (let i = 0; i < ambientBubbles.length; i++) {
+            const ab = ambientBubbles[i];
+            const bx = ab.x + Math.sin(elapsedTime * 1.4 + ab.phase) * 6;
+            const by = ab.y + Math.cos(elapsedTime * 1.6 + ab.phase) * 7;
+            drawIridescentBubble(bx, by, ab.r, false, false);
+          }
+          // Draw the iconic mid-blow bubble from the reference scene on the Start Screen
+          drawIridescentBubble(
+            catState.wandTipX + 95,
+            catState.wandTipY - 22,
+            56,
+            true,
+            true
+          );
+        } else {
+          for (let i = 0; i < detachedBubbles.length; i++) {
+            const b = detachedBubbles[i];
+            drawIridescentBubble(b.x, b.y, b.radius, false, false);
+          }
+        }
+
+        // 6. Currently Inflating Bubble on the Pink Wand
+        if (inflatingBubble) {
+          const r = inflatingBubble.radius;
+          const wobble = Math.sin(inflatingBubble.wobblePhase) * 2.5;
+          const bx = catState.wandTipX + r * 0.88 + wobble;
+          const by = catState.wandTipY - r * 0.12 - wobble * 0.5;
+          drawIridescentBubble(bx, by, r, true, true);
+        }
+
+        // 7. Astro-Cat Player Character
+        drawAstroCat();
+
+        // 8. Mini-Meteors
+        drawMeteors();
+
+        // 9. Particle Sparks & Floating Combat Text
+        drawParticlesAndTexts();
+
+        // 10. Damage Red Screen Vignette Flash
+        if (hurtFlashTimer > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 50, 80, ${hurtFlashTimer * 0.55})`;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 11. Top HUD
+        drawHUD();
+      }
+
+      let lastTimestamp = performance.now();
+      function gameLoop(timestamp) {
+        const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+        lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>
+

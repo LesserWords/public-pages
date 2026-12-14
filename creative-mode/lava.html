@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tartaruga Turbo: Surfista de Lava</title>
+  <style>
+    :root {
+      --bg-dark: #160503;
+      --bg-glow: #3b0d06;
+      --gold: #ffcc00;
+      --lava-orange: #ff5500;
+      --lava-red: #d61a00;
+      --turtle-green: #68d331;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at center, var(--bg-glow) 0%, var(--bg-dark) 75%, #080100 100%);
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      aspect-ratio: 4 / 3;
+      max-height: 96vh;
+      border-radius: 18px;
+      box-shadow:
+        0 0 40px rgba(255, 85, 0, 0.55),
+        0 0 90px rgba(214, 26, 0, 0.3),
+        inset 0 0 12px rgba(255, 204, 0, 0.4);
+      border: 3px solid rgba(255, 165, 0, 0.65);
+      overflow: hidden;
+      background: #1a0604;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 50% 45%, rgba(35, 8, 4, 0.68) 0%, rgba(12, 2, 1, 0.88) 100%);
+      backdrop-filter: blur(4px);
+      z-index: 10;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-badge {
+      background: linear-gradient(180deg, #ffe66d 0%, #ff9200 55%, #e02800 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: clamp(2.1rem, 5.2vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      filter: drop-shadow(0 5px 0 #4d0d00) drop-shadow(0 0 18px rgba(255, 110, 0, 0.75));
+      margin-bottom: 4px;
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.45rem);
+      font-weight: 800;
+      color: #88ff4d;
+      text-shadow: 0 2px 0 #1f4d00, 0 0 12px rgba(136, 255, 77, 0.6);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: rgba(30, 8, 4, 0.82);
+      border: 2px solid rgba(255, 165, 0, 0.55);
+      border-radius: 16px;
+      padding: 18px 26px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 0 20px rgba(255, 90, 0, 0.15);
+      margin-bottom: 24px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: clamp(0.88rem, 1.9vw, 1.05rem);
+      color: #ffe8d6;
+      text-align: left;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .key-pill {
+      display: inline-block;
+      background: linear-gradient(180deg, #ffae00, #d44200);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      box-shadow: 0 3px 0 #6b1600;
+      white-space: nowrap;
+      min-width: 128px;
+      text-align: center;
+      border: 1px solid #ffe082;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 8px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 85, 0, 0.12);
+      border: 1px solid rgba(255, 180, 0, 0.4);
+      border-radius: 12px;
+      padding: 12px 8px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #ffb38a;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
+      font-weight: 900;
+      color: #ffe66d;
+      text-shadow: 0 2px 6px rgba(255, 115, 0, 0.6);
+    }
+
+    .btn-surf {
+      cursor: pointer;
+      background: linear-gradient(180deg, #7ef03b 0%, #3ca611 55%, #237005 100%);
+      color: #fff;
+      font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 14px 40px;
+      border-radius: 50px;
+      border: 3px solid #d4ff9e;
+      box-shadow:
+        0 6px 0 #144502,
+        0 0 25px rgba(126, 240, 59, 0.65);
+      text-shadow: 0 2px 0 #1a5404;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-surf:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.08);
+      box-shadow:
+        0 8px 0 #144502,
+        0 0 35px rgba(126, 240, 59, 0.9);
+    }
+
+    .btn-surf:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 3px 0 #144502,
+        0 0 18px rgba(126, 240, 59, 0.6);
+    }
+
+    .tip-footer {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #ffbd96;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="title-badge">Tartaruga Turbo</div>
+      <div class="subtitle">Surfista de Lava</div>
+      <div class="card">
+        <div class="controls-row">
+          <div class="control-item">
+            <span class="key-pill">CIMA / BAIXO / MOUSE</span>
+            <span>Manobre pelo rio de lava derretida e desvie das rochas de basalto</span>
+          </div>
+          <div class="control-item">
+            <span class="key-pill">ESPAÇO / CLIQUE</span>
+            <span>Pule obstáculos e salte nas <b>Rampas de Onda Douradas</b> para um Super Giro 360° (+100 pts e 3s de Invencibilidade!)</span>
+          </div>
+          <div class="control-item">
+            <span class="key-pill">GEMAS E PIMENTAS</span>
+            <span>Encha o <b>Medidor Radical</b> para ativar um <b>Multiplicador de 2x Pontos</b> flamejante!</span>
+          </div>
+        </div>
+      </div>
+      <button id="startBtn" class="btn-surf">Começar a Surfar</button>
+      <div class="tip-footer">Cuidado quando o vulcão sorridente ficar super empolgado e lançar bolas de fogo!</div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="title-badge">Caldo!</div>
+      <div class="subtitle" id="gameOverReason">A Lava Ficou Quente Demais!</div>
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Pontuação Final</div>
+            <div class="stat-value" id="finalScoreVal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Recorde</div>
+            <div class="stat-value" id="bestScoreVal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Melhor Combo</div>
+            <div class="stat-value" id="bestComboVal">0x</div>
+          </div>
+        </div>
+      </div>
+      <button id="restartBtn" class="btn-surf">Surfar Novamente</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 800;
+      const H = 600;
+      const RIVER_TOP = 210; // Bottom 65% of 600 is 390px -> 600 - 390 = 210
+      const LANE_MIN_Y = 250;
+      const LANE_MAX_Y = 555;
+
+      const startOverlay = document.getElementById('startOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const finalScoreVal = document.getElementById('finalScoreVal');
+      const bestScoreVal = document.getElementById('bestScoreVal');
+      const bestComboVal = document.getElementById('bestComboVal');
+
+      // ==========================================
+      // PROCEDURAL WEB AUDIO SYNTHESIZER
+      // ==========================================
+      class SoundSystem {
+        constructor() {
+          this.ctx = null;
+          this.rumbleGain = null;
+          this.rumbleFilter = null;
+          this.muted = false;
+        }
+
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          // Continuous low filtered lava river rumble
+          const bufferSize = this.ctx.sampleRate * 2;
+          const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + 0.03 * white) / 1.03;
+            lastOut = output[i];
+            output[i] *= 2.5;
+          }
+
+          const whiteNoise = this.ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          whiteNoise.loop = true;
+
+          this.rumbleFilter = this.ctx.createBiquadFilter();
+          this.rumbleFilter.type = 'lowpass';
+          this.rumbleFilter.frequency.value = 95;
+
+          this.rumbleGain = this.ctx.createGain();
+          this.rumbleGain.gain.value = 0.08;
+
+          whiteNoise.connect(this.rumbleFilter);
+          this.rumbleFilter.connect(this.rumbleGain);
+          this.rumbleGain.connect(this.ctx.destination);
+          whiteNoise.start(0);
+        }
+
+        setRumbleIntensity(erupting, playing) {
+          if (!this.ctx || !this.rumbleGain) return;
+          const now = this.ctx.currentTime;
+          const targetGain = !playing ? 0.03 : erupting ? 0.22 : 0.09;
+          const targetFreq = erupting ? 210 : 95;
+          this.rumbleGain.gain.setTargetAtTime(targetGain, now, 0.15);
+          this.rumbleFilter.frequency.setTargetAtTime(targetFreq, now, 0.15);
+        }
+
+        playJump(superBoost = false) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = superBoost ? 'sawtooth' : 'sine';
+          const startFreq = superBoost ? 240 : 210;
+          const endFreq = superBoost ? 880 : 540;
+          const dur = superBoost ? 0.45 : 0.24;
+
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+
+          if (superBoost) {
+            // Add celebratory harmonic arpeggio for 360 flip
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const o2 = this.ctx.createOscillator();
+              const g2 = this.ctx.createGain();
+              o2.type = 'triangle';
+              const t = now + idx * 0.065;
+              o2.frequency.setValueAtTime(freq, t);
+              g2.gain.setValueAtTime(0.14, t);
+              g2.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+              o2.connect(g2);
+              g2.connect(this.ctx.destination);
+              o2.start(t);
+              o2.stop(t + 0.18);
+            });
+          }
+        }
+
+        playGem(isPepper = false) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = isPepper ? [587.33, 880, 1174.66] : [659.25, 987.77];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + idx * 0.055;
+            osc.frequency.setValueAtTime(f, start);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.06, start + 0.16);
+            gain.gain.setValueAtTime(0.16, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.18);
+          });
+        }
+
+        playCrash() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Noise burst for rock shatter
+          const bufferSize = this.ctx.sampleRate * 0.32;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.1));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(280, now);
+          filter.Q.setValueAtTime(1.2, now);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + 0.32);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+
+          // Low punch thud
+          const osc = this.ctx.createOscillator();
+          const oGain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+          oGain.gain.setValueAtTime(0.28, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(oGain);
+          oGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+
+        playEruptBoom() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.55);
+        }
+      }
+
+      const sound = new SoundSystem();
+
+      // ==========================================
+      // GAME STATE & VARIABLES
+      // ==========================================
+      let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
+      let score = 0;
+      let highScore = parseInt(localStorage.getItem('turboTurtleHighScore') || '0', 10);
+      let comboCount = 0;
+      let bestCombo = 0;
+      let radicalMeter = 0; // 0 to 100
+      let radicalActiveTimer = 0; // > 0 means 2x score multiplier active
+      let gameTime = 0;
+      let speedMultiplier = 1;
+      let baseScrollSpeed = 320;
+      let screenShake = 0;
+
+      // Controls state
+      const keys = { up: false, down: false };
+      let pointerActive = false;
+      let pointerTargetY = 400;
+
+      // Volcano State
+      const volcano = {
+        x: 615,
+        y: 215,
+        eruptTimer: 4.5,
+        eruptState: 'CALM', // 'CALM' | 'CHARGING' | 'ERUPTING'
+        stateTime: 0,
+        smokeClouds: [],
+        airEmbers: []
+      };
+
+      // Initialize atmospheric smoke clouds
+      for (let i = 0; i < 14; i++) {
+        volcano.smokeClouds.push({
+          x: Math.random() * W,
+          y: 25 + Math.random() * 145,
+          r: 28 + Math.random() * 42,
+          vx: -12 - Math.random() * 18,
+          alpha: 0.25 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // River decorative ribbons & magma lightning cracks
+      const magmaCracks = [];
+      for (let i = 0; i < 9; i++) {
+        magmaCracks.push(createMagmaCrack(Math.random() * W));
+      }
+
+      function createMagmaCrack(startX) {
+        const y = RIVER_TOP + 25 + Math.random() * (H - RIVER_TOP - 45);
+        const segs = [];
+        let cx = 0;
+        let cy = 0;
+        const count = 5 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < count; i++) {
+          cx += 18 + Math.random() * 24;
+          cy += (Math.random() - 0.5) * 26;
+          segs.push({ x: cx, y: cy });
+        }
+        return {
+          x: startX,
+          y,
+          segs,
+          pulse: Math.random() * Math.PI * 2,
+          speedFactor: 0.75 + ((y - RIVER_TOP) / (H - RIVER_TOP)) * 0.55
+        };
+      }
+
+      // Player Turtle Object
+      const player = {
+        x: 185,
+        y: 395,
+        vy: 0,
+        z: 0,       // Height above lava
+        vz: 0,      // Vertical jump velocity
+        gravity: 1350,
+        tilt: 0,    // Carving tilt angle
+        flipAngle: 0,
+        isFlipping: false,
+        hearts: 3,
+        maxHearts: 3,
+        invulnTimer: 0,      // Damage invulnerability
+        superInvulnTimer: 0, // Golden wave 3s star invincibility
+        bandanaPhase: 0,
+        carveSprayTimer: 0
+      };
+
+      // Dynamic Entity Pools
+      let obstacles = [];    // Boulders
+      let ramps = [];        // Golden Lava Wave Ramps
+      let collectibles = []; // Magma Gems & Flame Peppers
+      let fireballs = [];    // Falling Volcano Fireballs with target rings
+      let particles = [];    // Sparks, splashes, rock shatters
+      let speedLines = [];   // Bright yellow-white speed lines behind board
+      let floatingTexts = [];
+
+      // Spawn timers
+      let boulderTimer = 1.2;
+      let rampTimer = 3.2;
+      let gemTimer = 0.9;
+
+      // ==========================================
+      // HELPER FUNCTIONS
+      // ==========================================
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function addFloatingText(text, x, y, color = '#ffe66d', scale = 1) {
+        floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -65,
+          life: 1.15,
+          maxLife: 1.15,
+          color,
+          scale
+        });
+      }
+
+      function spawnParticles(x, y, count, opts = {}) {
+        for (let i = 0; i < count; i++) {
+          const angle = opts.angle !== undefined
+            ? opts.angle + (Math.random() - 0.5) * (opts.spread || Math.PI)
+            : Math.random() * Math.PI * 2;
+          const speed = rand(opts.minSpeed || 40, opts.maxSpeed || 220);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed + (opts.vxBias || 0),
+            vy: Math.sin(angle) * speed + (opts.vyBias || 0),
+            r: rand(opts.minR || 2.5, opts.maxR || 6.5),
+            color: opts.colors
+              ? opts.colors[Math.floor(Math.random() * opts.colors.length)]
+              : '#ffdd44',
+            life: rand(opts.minLife || 0.3, opts.maxLife || 0.75),
+            maxLife: opts.maxLife || 0.75,
+            gravity: opts.gravity !== undefined ? opts.gravity : 240,
+            glow: opts.glow !== undefined ? opts.glow : true
+          });
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        comboCount = 0;
+        bestCombo = 0;
+        radicalMeter = 0;
+        radicalActiveTimer = 0;
+        gameTime = 0;
+        speedMultiplier = 1;
+        screenShake = 0;
+
+        player.y = 395;
+        player.vy = 0;
+        player.z = 0;
+        player.vz = 0;
+        player.tilt = 0;
+        player.flipAngle = 0;
+        player.isFlipping = false;
+        player.hearts = 3;
+        player.invulnTimer = 0;
+        player.superInvulnTimer = 0;
+
+        obstacles = [];
+        ramps = [];
+        collectibles = [];
+        fireballs = [];
+        particles = [];
+        speedLines = [];
+        floatingTexts = [];
+
+        volcano.eruptState = 'CALM';
+        volcano.eruptTimer = 5.0;
+        volcano.airEmbers = [];
+
+        boulderTimer = 1.1;
+        rampTimer = 2.4;
+        gemTimer = 0.7;
+      }
+
+      // ==========================================
+      // INPUT HANDLING
+      // ==========================================
+      function triggerJump() {
+        if (gameState !== 'PLAYING') return;
+        sound.init();
+
+        // Allow jumping when on or very close to the lava surface
+        if (player.z <= 12) {
+          // Check if overlapping or right at a Golden Lava Wave Ramp
+          let hitRamp = null;
+          for (const r of ramps) {
+            const dx = Math.abs(player.x - r.x);
+            const dy = Math.abs(player.y - r.y);
+            if (dx < 68 && dy < 44) {
+              hitRamp = r;
+              break;
+            }
+          }
+
+          if (hitRamp) {
+            // Super Boost Jump + 360° Flip!
+            player.z = 2;
+            player.vz = 690;
+            player.isFlipping = true;
+            player.flipAngle = 0;
+            player.superInvulnTimer = 3.0;
+
+            comboCount++;
+            if (comboCount > bestCombo) bestCombo = comboCount;
+            const mult = radicalActiveTimer > 0 ? 2 : 1;
+            const pts = 100 * mult * Math.max(1, comboCount);
+            score += pts;
+
+            radicalMeter = Math.min(100, radicalMeter + 28);
+            if (radicalMeter >= 100 && radicalActiveTimer <= 0) {
+              radicalActiveTimer = 8.0;
+              addFloatingText('MODO RADICAL 2X!', player.x, player.y - 120, '#7ef03b', 1.3);
+            }
+
+            const cheers = ['RADICAL! +' + pts, 'COWABUNGA! +' + pts, 'SUPER GIRO 360°! +' + pts];
+            const msg = cheers[Math.floor(Math.random() * cheers.length)];
+            addFloatingText(msg, player.x, player.y - 85, '#ffe66d', 1.25);
+
+            spawnParticles(player.x, player.y, 28, {
+              colors: ['#ffffff', '#fff066', '#ff9900', '#ff3300'],
+              minSpeed: 90,
+              maxSpeed: 300,
+              minR: 3,
+              maxR: 7
+            });
+            sound.playJump(true);
+            screenShake = Math.max(screenShake, 6);
+          } else {
+            // Normal Jump
+            player.z = 1;
+            player.vz = 470;
+            player.isFlipping = false;
+            player.flipAngle = 0;
+
+            spawnParticles(player.x - 15, player.y + 10, 14, {
+              colors: ['#ffcc00', '#ff6600', '#ffee88'],
+              minSpeed: 50,
+              maxSpeed: 160
+            });
+            sound.playJump(false);
+          }
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+          keys.up = true;
+          pointerActive = false;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          keys.down = true;
+          pointerActive = false;
+        }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (gameState === 'START') {
+            startGame();
+          } else if (gameState === 'GAMEOVER') {
+            startGame();
+          } else {
+            triggerJump();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+      });
+
+      function updatePointerPos(clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleY = H / rect.height;
+        const canvasY = (clientY - rect.top) * scaleY;
+        pointerTargetY = clamp(canvasY, LANE_MIN_Y, LANE_MAX_Y);
+        pointerActive = true;
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (gameState === 'PLAYING') {
+          updatePointerPos(e.clientY);
+        }
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && gameState === 'PLAYING') {
+          updatePointerPos(e.clientY);
+          triggerJump();
+        }
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (gameState === 'PLAYING') {
+          e.preventDefault();
+          if (e.touches.length > 0) {
+            updatePointerPos(e.touches[0].clientY);
+          }
+          triggerJump();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (gameState === 'PLAYING') {
+          e.preventDefault();
+          if (e.touches.length > 0) {
+            updatePointerPos(e.touches[0].clientY);
+          }
+        }
+      }, { passive: false });
+
+      function startGame() {
+        sound.init();
+        resetGame();
+        gameState = 'PLAYING';
+        startOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+      }
+
+      function triggerGameOver() {
+        gameState = 'GAMEOVER';
+        sound.setRumbleIntensity(false, false);
+        const finalPts = Math.floor(score);
+        if (finalPts > highScore) {
+          highScore = finalPts;
+          localStorage.setItem('turboTurtleHighScore', String(highScore));
+        }
+        finalScoreVal.textContent = finalPts.toLocaleString();
+        bestScoreVal.textContent = highScore.toLocaleString();
+        bestComboVal.textContent = bestCombo + 'x';
+        gameOverOverlay.classList.remove('hidden');
+      }
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+
+      // ==========================================
+      // SPAWNERS
+      // ==========================================
+      function spawnBoulder() {
+        const y = rand(LANE_MIN_Y + 10, LANE_MAX_Y - 10);
+        // Generate jagged basalt vertices
+        const rx = rand(28, 38);
+        const ry = rand(20, 28);
+        const pts = [];
+        const steps = 9;
+        for (let i = 0; i < steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const radScale = 0.78 + Math.random() * 0.34;
+          pts.push({
+            x: Math.cos(a) * rx * radScale,
+            y: Math.sin(a) * ry * radScale
+          });
+        }
+        obstacles.push({
+          x: W + 70,
+          y,
+          rx,
+          ry,
+          pts,
+          hit: false
+        });
+      }
+
+      function spawnRamp() {
+        const y = rand(LANE_MIN_Y + 25, LANE_MAX_Y - 25);
+        ramps.push({
+          x: W + 80,
+          y,
+          w: 84,
+          h: 34,
+          shimmer: Math.random() * Math.PI * 2
+        });
+
+        // Spawn an arc of high-air gems above or after the ramp for stunt rewards
+        for (let i = 0; i < 3; i++) {
+          collectibles.push({
+            x: W + 150 + i * 55,
+            y,
+            z: 85 + (i === 1 ? 35 : 0),
+            type: i === 1 ? 'pepper' : 'gem',
+            bobPhase: i * 0.9,
+            collected: false
+          });
+        }
+      }
+
+      function spawnCollectible() {
+        const y = rand(LANE_MIN_Y + 15, LANE_MAX_Y - 15);
+        const isPepper = Math.random() < 0.28;
+        collectibles.push({
+          x: W + 60,
+          y,
+          z: 0,
+          type: isPepper ? 'pepper' : 'gem',
+          bobPhase: Math.random() * Math.PI * 2,
+          collected: false
+        });
+      }
+
+      function launchVolcanoFireball() {
+        const targetX = rand(150, 620);
+        const targetY = rand(LANE_MIN_Y + 15, LANE_MAX_Y - 15);
+        fireballs.push({
+          startX: volcano.x,
+          startY: volcano.y - 95,
+          targetX,
+          targetY,
+          progress: 0,
+          duration: rand(1.15, 1.55)
+        });
+
+        // Erupt visual embers from crater
+        for (let i = 0; i < 8; i++) {
+          volcano.airEmbers.push({
+            x: volcano.x + rand(-25, 25),
+            y: volcano.y - 95,
+            vx: rand(-160, 140),
+            vy: rand(-260, -110),
+            r: rand(3, 6.5),
+            life: rand(0.9, 1.6),
+            maxLife: 1.6
+          });
+        }
+      }
+
+      // ==========================================
+      // UPDATE LOOP
+      // ==========================================
+      function update(dt) {
+        // Background atmospheric animations run even on overlays
+        for (const c of volcano.smokeClouds) {
+          c.x += c.vx * dt;
+          c.phase += dt * 1.2;
+          if (c.x - c.r > W + 60) c.x = -c.r - 40;
+          if (c.x + c.r < -60) {
+            c.x = W + c.r + 40;
+            c.y = 25 + Math.random() * 145;
+          }
+        }
+
+        const currentScroll = baseScrollSpeed * speedMultiplier;
+
+        // Scroll magma cracks
+        for (const mc of magmaCracks) {
+          mc.x -= currentScroll * mc.speedFactor * dt;
+          mc.pulse += dt * 5;
+          if (mc.x < -180) {
+            Object.assign(mc, createMagmaCrack(W + rand(20, 120)));
+          }
+        }
+
+        if (gameState !== 'PLAYING') {
+          player.bandanaPhase += dt * 9;
+          return;
+        }
+
+        gameTime += dt;
+        // Gradually ramp up speed and difficulty
+        speedMultiplier = 1 + Math.min(1.15, gameTime * 0.014);
+        const mult = radicalActiveTimer > 0 ? 2 : 1;
+        score += dt * 18 * speedMultiplier * mult;
+
+        if (radicalActiveTimer > 0) {
+          radicalActiveTimer = Math.max(0, radicalActiveTimer - dt);
+          if (radicalActiveTimer === 0) {
+            radicalMeter = 0;
+          } else {
+            radicalMeter = (radicalActiveTimer / 8.0) * 100;
+          }
+        }
+
+        if (screenShake > 0) {
+          screenShake = Math.max(0, screenShake - dt * 22);
+        }
+
+        // Volcano Eruption Cycle
+        volcano.eruptTimer -= dt;
+        if (volcano.eruptState === 'CALM' && volcano.eruptTimer <= 1.2) {
+          volcano.eruptState = 'CHARGING';
+        }
+        if (volcano.eruptTimer <= 0) {
+          if (volcano.eruptState !== 'ERUPTING') {
+            volcano.eruptState = 'ERUPTING';
+            volcano.stateTime = 3.2;
+            screenShake = Math.max(screenShake, 7);
+            sound.playEruptBoom();
+            sound.setRumbleIntensity(true, true);
+            addFloatingText('ERUPÇÃO DO VULCÃO!', W * 0.5, 130, '#ff6600', 1.15);
+          }
+        }
+
+        if (volcano.eruptState === 'ERUPTING') {
+          volcano.stateTime -= dt;
+          if (Math.random() < dt * 2.6) {
+            launchVolcanoFireball();
+          }
+          if (volcano.stateTime <= 0) {
+            volcano.eruptState = 'CALM';
+            volcano.eruptTimer = rand(6.0, 9.5);
+            sound.setRumbleIntensity(false, true);
+          }
+        }
+
+        // Update volcano air embers
+        for (let i = volcano.airEmbers.length - 1; i >= 0; i--) {
+          const e = volcano.airEmbers[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          e.vy += 260 * dt;
+          e.life -= dt;
+          if (e.life <= 0) volcano.airEmbers.splice(i, 1);
+        }
+
+        // Player vertical carving movement
+        const moveSpeed = 350;
+        let targetVy = 0;
+        if (keys.up) targetVy -= moveSpeed;
+        if (keys.down) targetVy += moveSpeed;
+
+        if (pointerActive && !keys.up && !keys.down) {
+          const diff = pointerTargetY - player.y;
+          targetVy = clamp(diff * 7.5, -moveSpeed * 1.15, moveSpeed * 1.15);
+        }
+
+        player.vy += (targetVy - player.vy) * Math.min(1, dt * 14);
+        player.y = clamp(player.y + player.vy * dt, LANE_MIN_Y, LANE_MAX_Y);
+
+        // Smooth board tilt based on vertical carving + jump pitch
+        const targetTilt = clamp(player.vy / moveSpeed, -1, 1) * 0.28 - (player.z > 0 ? clamp(player.vz / 900, -0.22, 0.25) : 0);
+        player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 12);
+
+        // Extra magma spray when carving hard on the surface
+        player.carveSprayTimer -= dt;
+        if (player.z <= 2 && Math.abs(player.vy) > 95 && player.carveSprayTimer <= 0) {
+          player.carveSprayTimer = 0.035;
+          spawnParticles(player.x - 25, player.y + 14, 2, {
+            colors: ['#ffee55', '#ff8800', '#ff3300'],
+            vxBias: -140,
+            vyBias: -player.vy * 0.35,
+            minSpeed: 30,
+            maxSpeed: 95,
+            minR: 2,
+            maxR: 4.5,
+            maxLife: 0.38
+          });
+        }
+
+        // Continuous surfboard heat-wake sparks & speed lines
+        if (player.z <= 4 && Math.random() < 0.65) {
+          spawnParticles(player.x - 42, player.y + 12 + rand(-6, 6), 1, {
+            colors: ['#ffffff', '#fff066', '#ff9900'],
+            vxBias: -currentScroll * 0.65,
+            vyBias: rand(-35, 15),
+            minSpeed: 20,
+            maxSpeed: 65,
+            minR: 2,
+            maxR: 4,
+            maxLife: 0.32,
+            gravity: 60
+          });
+        }
+
+        if (Math.random() < 0.45) {
+          speedLines.push({
+            x: player.x - rand(35, 65),
+            y: player.y - player.z + rand(-18, 22),
+            len: rand(28, 68),
+            life: 0.22,
+            maxLife: 0.22
+          });
+        }
+
+        // Jump physics & 360 flip
+        if (player.z > 0 || player.vz > 0) {
+          player.z += player.vz * dt;
+          player.vz -= player.gravity * dt;
+
+          if (player.isFlipping) {
+            player.flipAngle += dt * Math.PI * 2 * 1.15;
+            if (player.flipAngle >= Math.PI * 2) {
+              player.flipAngle = Math.PI * 2;
+            }
+          }
+
+          if (player.z <= 0) {
+            player.z = 0;
+            player.vz = 0;
+            player.isFlipping = false;
+            player.flipAngle = 0;
+
+            // Splash burst when landing a jump
+            spawnParticles(player.x, player.y + 12, 18, {
+              colors: ['#ffffaa', '#ffae00', '#ff4400'],
+              minSpeed: 60,
+              maxSpeed: 210,
+              minR: 3,
+              maxR: 6
+            });
+          }
+        } else {
+          // Reset trick combo if touching ground without active super invuln
+          if (player.superInvulnTimer <= 0 && comboCount > 0) {
+            comboCount = 0;
+          }
+        }
+
+        if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        if (player.superInvulnTimer > 0) player.superInvulnTimer = Math.max(0, player.superInvulnTimer - dt);
+        player.bandanaPhase += dt * (12 + speedMultiplier * 3);
+
+        // Spawn timers
+        boulderTimer -= dt;
+        if (boulderTimer <= 0) {
+          spawnBoulder();
+          boulderTimer = rand(0.95, 1.75) / speedMultiplier;
+        }
+
+        rampTimer -= dt;
+        if (rampTimer <= 0) {
+          spawnRamp();
+          rampTimer = rand(3.4, 5.2) / Math.sqrt(speedMultiplier);
+        }
+
+        gemTimer -= dt;
+        if (gemTimer <= 0) {
+          spawnCollectible();
+          gemTimer = rand(0.65, 1.25) / speedMultiplier;
+        }
+
+        // Update Ramps
+        for (let i = ramps.length - 1; i >= 0; i--) {
+          const r = ramps[i];
+          r.x -= currentScroll * dt;
+          r.shimmer += dt * 7;
+          if (r.x < -120) ramps.splice(i, 1);
+        }
+
+        // Update Collectibles (Gems & Peppers)
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+          const c = collectibles[i];
+          c.x -= currentScroll * dt;
+          c.bobPhase += dt * 5;
+
+          const dx = Math.abs(player.x - c.x);
+          const dy = Math.abs(player.y - c.y);
+          const dz = Math.abs(player.z - c.z);
+
+          if (!c.collected && dx < 46 && dy < 36 && dz < 48) {
+            c.collected = true;
+            const isPepper = c.type === 'pepper';
+            const basePts = isPepper ? 50 : 25;
+            const gained = basePts * (radicalActiveTimer > 0 ? 2 : 1);
+            score += gained;
+
+            if (radicalActiveTimer <= 0) {
+              radicalMeter = Math.min(100, radicalMeter + (isPepper ? 24 : 14));
+              if (radicalMeter >= 100) {
+                radicalActiveTimer = 8.0;
+                addFloatingText('COWABUNGA! PONTOS 2X!', player.x, player.y - 110, '#7ef03b', 1.3);
+              }
+            }
+
+            addFloatingText(
+              (isPepper ? 'PICANTE! +' : '+') + gained,
+              c.x,
+              c.y - c.z - 25,
+              isPepper ? '#ff5533' : '#66ffff',
+              1.05
+            );
+            spawnParticles(c.x, c.y - c.z, 12, {
+              colors: isPepper ? ['#ff3300', '#ffaa00', '#ffff66'] : ['#88ffff', '#ffffff', '#ffdd55'],
+              minSpeed: 40,
+              maxSpeed: 150
+            });
+            sound.playGem(isPepper);
+            collectibles.splice(i, 1);
+            continue;
+          }
+
+          if (c.x < -80) collectibles.splice(i, 1);
+        }
+
+        // Update Obstacles (Volcanic Boulders)
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          ob.x -= currentScroll * dt;
+
+          // Check collision if player is low to the lava surface
+          const dx = Math.abs(player.x - ob.x);
+          const dy = Math.abs(player.y - ob.y);
+          if (!ob.hit && player.z < 26 && dx < ob.rx + 26 && dy < ob.ry + 14) {
+            ob.hit = true;
+            if (player.superInvulnTimer > 0) {
+              // Smash right through boulder when super invincible!
+              score += 50;
+              addFloatingText('ESMAGOU! +50', ob.x, ob.y - 35, '#ffe66d', 1.15);
+              spawnParticles(ob.x, ob.y, 26, {
+                colors: ['#3d231e', '#6e4237', '#ff6600', '#ffcc00'],
+                minSpeed: 80,
+                maxSpeed: 280,
+                minR: 4,
+                maxR: 9
+              });
+              sound.playCrash();
+              obstacles.splice(i, 1);
+              continue;
+            } else if (player.invulnTimer <= 0) {
+              damagePlayer(ob.x, ob.y);
+            }
+          }
+
+          if (ob.x < -100) obstacles.splice(i, 1);
+        }
+
+        // Update Volcano Fireballs & Target Rings
+        for (let i = fireballs.length - 1; i >= 0; i--) {
+          const fb = fireballs[i];
+          fb.progress += dt / fb.duration;
+          if (fb.progress >= 1) {
+            // Splash down!
+            spawnParticles(fb.targetX, fb.targetY, 24, {
+              colors: ['#ffffff', '#ffcc00', '#ff4400', '#991100'],
+              minSpeed: 70,
+              maxSpeed: 240,
+              minR: 3.5,
+              maxR: 8
+            });
+            screenShake = Math.max(screenShake, 4.5);
+
+            const dx = Math.abs(player.x - fb.targetX);
+            const dy = Math.abs(player.y - fb.targetY);
+            if (player.z < 35 && dx < 46 && dy < 30 && player.superInvulnTimer <= 0 && player.invulnTimer <= 0) {
+              damagePlayer(fb.targetX, fb.targetY);
+            }
+            fireballs.splice(i, 1);
+          }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.gravity * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update Speed Lines
+        for (let i = speedLines.length - 1; i >= 0; i--) {
+          const sl = speedLines[i];
+          sl.x -= currentScroll * 1.35 * dt;
+          sl.life -= dt;
+          if (sl.life <= 0) speedLines.splice(i, 1);
+        }
+
+        // Update Floating Text
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      function damagePlayer(hitX, hitY) {
+        player.hearts -= 1;
+        player.invulnTimer = 1.8;
+        comboCount = 0;
+        screenShake = 12;
+        sound.playCrash();
+
+        const ouchWords = ['AI!', 'QUENTE! QUENTE!', 'IMPACTO NO CASCO!'];
+        addFloatingText(
+          ouchWords[Math.floor(Math.random() * ouchWords.length)],
+          player.x,
+          player.y - 75,
+          '#ff4444',
+          1.3
+        );
+
+        // Explosive rock & lava shatter particles
+        spawnParticles(hitX, hitY, 32, {
+          colors: ['#2b1712', '#593128', '#ff3300', '#ffaa00', '#ffff88'],
+          minSpeed: 90,
+          maxSpeed: 310,
+          minR: 3.5,
+          maxR: 9
+        });
+
+        if (player.hearts <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      // ==========================================
+      // PROCEDURAL SCENE RENDERING
+      // ==========================================
+      function drawSkyAndVolcano() {
+        // 1. Sunset Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, RIVER_TOP + 20);
+        skyGrad.addColorStop(0, '#3a1236');
+        skyGrad.addColorStop(0.38, '#87233a');
+        skyGrad.addColorStop(0.75, '#df571f');
+        skyGrad.addColorStop(1, '#ffae2b');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, RIVER_TOP + 20);
+
+        // Radiant glow behind volcano crater
+        const craterGlow = ctx.createRadialGradient(volcano.x, volcano.y - 95, 10, volcano.x, volcano.y - 80, 220);
+        craterGlow.addColorStop(0, 'rgba(255, 240, 120, 0.95)');
+        craterGlow.addColorStop(0.4, 'rgba(255, 120, 20, 0.55)');
+        craterGlow.addColorStop(1, 'rgba(255, 60, 0, 0)');
+        ctx.fillStyle = craterGlow;
+        ctx.fillRect(350, 0, 450, RIVER_TOP + 20);
+
+        // Distant silhouette volcanic peaks on the left
+        ctx.fillStyle = '#471514';
+        ctx.beginPath();
+        ctx.moveTo(0, RIVER_TOP + 5);
+        ctx.lineTo(0, 115);
+        ctx.quadraticCurveTo(38, 95, 72, 145);
+        ctx.quadraticCurveTo(105, 60, 145, 75);
+        ctx.lineTo(235, RIVER_TOP + 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Billowing sunset smoke clouds
+        for (const c of volcano.smokeClouds) {
+          const puffY = c.y + Math.sin(c.phase) * 5;
+          const cGrad = ctx.createRadialGradient(c.x, puffY - c.r * 0.25, c.r * 0.1, c.x, puffY, c.r);
+          cGrad.addColorStop(0, `rgba(255, 185, 110, ${c.alpha})`);
+          cGrad.addColorStop(0.6, `rgba(195, 78, 58, ${c.alpha * 0.85})`);
+          cGrad.addColorStop(1, 'rgba(110, 30, 45, 0)');
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.arc(c.x, puffY, c.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Giant Volcano Plume erupting from top of volcano
+        const isExcited = volcano.eruptState === 'CHARGING' || volcano.eruptState === 'ERUPTING';
+        const plumeScale = isExcited ? 1.15 + Math.sin(performance.now() * 0.02) * 0.08 : 1.0;
+        const plumePuffs = [
+          { dx: 0, dy: -125, r: 46 },
+          { dx: -38, dy: -155, r: 54 },
+          { dx: 42, dy: -158, r: 52 },
+          { dx: -70, dy: -190, r: 62 },
+          { dx: 5, dy: -195, r: 68 },
+          { dx: 75, dy: -192, r: 60 }
+        ];
+        for (const p of plumePuffs) {
+          const px = volcano.x + p.dx * plumeScale;
+          const py = volcano.y + p.dy;
+          const pr = p.r * plumeScale;
+          const pGrad = ctx.createRadialGradient(px, py + 15, pr * 0.15, px, py, pr);
+          pGrad.addColorStop(0, '#fff380');
+          pGrad.addColorStop(0.45, '#ff8c1a');
+          pGrad.addColorStop(0.85, '#b83c14');
+          pGrad.addColorStop(1, 'rgba(120, 30, 20, 0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Smiling Cartoon Volcano Body
+        ctx.save();
+        const shakeX = isExcited ? Math.sin(performance.now() * 0.06) * 2.5 : 0;
+        ctx.translate(volcano.x + shakeX, volcano.y);
+
+        // Main mountain cone
+        const coneGrad = ctx.createLinearGradient(0, -105, 0, 15);
+        coneGrad.addColorStop(0, '#9c3b1e');
+        coneGrad.addColorStop(0.5, '#632018');
+        coneGrad.addColorStop(1, '#3d110e');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(-185, 10);
+        ctx.quadraticCurveTo(-110, -45, -58, -102);
+        ctx.quadraticCurveTo(0, -112, 58, -102);
+        ctx.quadraticCurveTo(115, -45, 195, 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing Lava Veins running down the volcano slopes
+        ctx.strokeStyle = isExcited ? '#ffff77' : '#ff9911';
+        ctx.lineWidth = isExcited ? 5.5 : 4;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#ff5500';
+        ctx.shadowBlur = 12;
+
+        // Left vein
+        ctx.beginPath();
+        ctx.moveTo(-42, -98);
+        ctx.quadraticCurveTo(-68, -55, -82, -22);
+        ctx.quadraticCurveTo(-98, 0, -125, 8);
+        ctx.stroke();
+
+        // Right vein
+        ctx.beginPath();
+        ctx.moveTo(40, -98);
+        ctx.quadraticCurveTo(66, -55, 88, -20);
+        ctx.quadraticCurveTo(100, 0, 125, 8);
+        ctx.stroke();
+
+        // Center-left & right upper drips
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-16, -103);
+        ctx.quadraticCurveTo(-22, -82, -18, -72);
+        ctx.moveTo(18, -103);
+        ctx.quadraticCurveTo(25, -80, 20, -70);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Crater rim molten glow
+        const rimGrad = ctx.createLinearGradient(0, -120, 0, -92);
+        rimGrad.addColorStop(0, '#ffffaa');
+        rimGrad.addColorStop(0.6, '#ff7700');
+        rimGrad.addColorStop(1, 'rgba(255, 80, 0, 0)');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -103, 56, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute Cartoon Face on the Volcano!
+        // Raised eyebrows
+        ctx.strokeStyle = '#2a0b08';
+        ctx.lineWidth = 4.5;
+        const browLift = isExcited ? -6 : 0;
+        ctx.beginPath();
+        ctx.arc(-26, -58 + browLift, 14, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(26, -58 + browLift, 14, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        // Big expressive cartoon eyes
+        const eyeScaleY = isExcited ? 1.18 : 1.0;
+        [-25, 25].forEach((ex) => {
+          // White sclera
+          ctx.fillStyle = '#fff5eb';
+          ctx.beginPath();
+          ctx.ellipse(ex, -46, 13.5, 15.5 * eyeScaleY, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#2d0c08';
+          ctx.stroke();
+
+          // Warm brown iris
+          ctx.fillStyle = '#6b2811';
+          ctx.beginPath();
+          ctx.arc(ex - 2, -45, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Pupil
+          ctx.fillStyle = '#140402';
+          ctx.beginPath();
+          ctx.arc(ex - 2, -45, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Specular catchlight
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 5, -49, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + 2, -42, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Wide happy cartoon smile
+        ctx.fillStyle = '#260806';
+        ctx.beginPath();
+        const mouthOpen = isExcited ? 32 : 24;
+        ctx.moveTo(-38, -22);
+        ctx.quadraticCurveTo(0, -14, 38, -22);
+        ctx.quadraticCurveTo(26, -22 + mouthOpen, 0, -20 + mouthOpen);
+        ctx.quadraticCurveTo(-26, -22 + mouthOpen, -38, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#4a1711';
+        ctx.stroke();
+
+        // Glowing lava tongue inside mouth
+        ctx.save();
+        ctx.clip();
+        const tongueGrad = ctx.createRadialGradient(0, -2, 2, 0, -4, 24);
+        tongueGrad.addColorStop(0, '#ffaa33');
+        tongueGrad.addColorStop(1, '#d42c0f');
+        ctx.fillStyle = tongueGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -2, 22, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Rosy lava cheeks
+        ctx.fillStyle = isExcited ? 'rgba(255, 120, 30, 0.55)' : 'rgba(255, 85, 20, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(-45, -28, 10, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(45, -28, 10, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Draw erupting air embers
+        for (const e of volcano.airEmbers) {
+          ctx.fillStyle = '#ffee55';
+          ctx.shadowColor = '#ff6600';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      function drawLavaRiver() {
+        const t = performance.now() * 0.001;
+
+        // Base molten river gradient
+        const riverGrad = ctx.createLinearGradient(0, RIVER_TOP, 0, H);
+        riverGrad.addColorStop(0, '#ff9a00');
+        riverGrad.addColorStop(0.25, '#ff4800');
+        riverGrad.addColorStop(0.65, '#d91b00');
+        riverGrad.addColorStop(1, '#8c0800');
+        ctx.fillStyle = riverGrad;
+        ctx.fillRect(0, RIVER_TOP, W, H - RIVER_TOP);
+
+        // Layered horizontal/diagonal sine-wave lava ribbons
+        const ribbonCount = 9;
+        for (let i = 0; i < ribbonCount; i++) {
+          const ratio = i / ribbonCount;
+          const baseY = RIVER_TOP + 18 + ratio * (H - RIVER_TOP - 25);
+          const amp = 6 + ratio * 8;
+          const freq = 0.014 - ratio * 0.004;
+          const speed = (3.5 + ratio * 4.5) * (gameState === 'PLAYING' ? speedMultiplier : 0.6);
+
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 25) {
+            const waveY = baseY
+              + Math.sin(x * freq + t * speed + i * 1.3) * amp
+              + Math.cos(x * freq * 1.8 + t * speed * 1.2) * (amp * 0.45);
+            if (x === 0) ctx.moveTo(x, waveY);
+            else ctx.lineTo(x, waveY);
+          }
+
+          ctx.strokeStyle = i % 2 === 0
+            ? 'rgba(255, 225, 70, 0.48)'
+            : 'rgba(255, 115, 0, 0.55)';
+          ctx.lineWidth = 7 + ratio * 10;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Glowing lightning-style magma cracks scrolling across river
+        ctx.save();
+        for (const mc of magmaCracks) {
+          const alpha = 0.55 + Math.sin(mc.pulse) * 0.35;
+          ctx.strokeStyle = `rgba(255, 248, 150, ${alpha})`;
+          ctx.shadowColor = '#ffae00';
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(mc.x, mc.y);
+          for (const s of mc.segs) {
+            ctx.lineTo(mc.x + s.x, mc.y + s.y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Clustered dark basalt rocks along the upper right shoreline (matching reference scene)
+        const shoreRocks = [
+          { x: 645, y: 215, rx: 32, ry: 22 },
+          { x: 690, y: 208, rx: 42, ry: 34 },
+          { x: 745, y: 222, rx: 48, ry: 30 },
+          { x: 610, y: 226, rx: 24, ry: 15 }
+        ];
+        for (const sr of shoreRocks) {
+          ctx.fillStyle = '#381510';
+          ctx.beginPath();
+          ctx.arc(sr.x, sr.y, sr.rx, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#ff7711';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function drawRamp(r) {
+        ctx.save();
+        ctx.translate(r.x, r.y);
+
+        const glow = 0.7 + Math.sin(r.shimmer) * 0.3;
+        ctx.shadowColor = '#ffee44';
+        ctx.shadowBlur = 18 * glow;
+
+        // Golden Wave Ramp silhouette curving upward to the left (launch direction)
+        const grad = ctx.createLinearGradient(-r.w / 2, -r.h, r.w / 2, 10);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, '#ffe84d');
+        grad.addColorStop(0.8, '#ff8800');
+        grad.addColorStop(1, '#d93800');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(r.w * 0.5, 10);
+        ctx.quadraticCurveTo(0, 8, -r.w * 0.48, -r.h);
+        ctx.quadraticCurveTo(-r.w * 0.25, -r.h * 0.15, -r.w * 0.35, 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bright chevron arrows indicating boost ramp
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 2; i++) {
+          const ox = -6 + i * 16;
+          const oy = -4 + i * 4;
+          ctx.beginPath();
+          ctx.moveTo(ox + 8, oy - 6);
+          ctx.lineTo(ox, oy);
+          ctx.lineTo(ox + 8, oy + 6);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawBoulder(ob) {
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+
+        // Molten lava rim glow around base of rock
+        ctx.fillStyle = 'rgba(255, 210, 60, 0.75)';
+        ctx.shadowColor = '#ff5500';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, ob.rx * 1.08, ob.ry * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Dark jagged basalt boulder polygon
+        const rockGrad = ctx.createLinearGradient(0, -ob.ry, 0, ob.ry);
+        rockGrad.addColorStop(0, '#59322b');
+        rockGrad.addColorStop(0.55, '#331915');
+        rockGrad.addColorStop(1, '#1c0a08');
+        ctx.fillStyle = rockGrad;
+
+        ctx.beginPath();
+        ob.pts.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing magma cracks inside rock
+        ctx.strokeStyle = '#ff7711';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-ob.rx * 0.35, -ob.ry * 0.2);
+        ctx.lineTo(0, 2);
+        ctx.lineTo(ob.rx * 0.3, -ob.ry * 0.15);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCollectible(c) {
+        const bob = Math.sin(c.bobPhase) * 6;
+        const drawY = c.y - c.z + bob;
+
+        ctx.save();
+        // Shadow on lava river if high in the air
+        if (c.z > 5) {
+          ctx.fillStyle = 'rgba(60, 10, 0, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y + 8, 12, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.translate(c.x, drawY);
+        ctx.shadowColor = c.type === 'pepper' ? '#ff3300' : '#44ffff';
+        ctx.shadowBlur = 14;
+
+        if (c.type === 'gem') {
+          // Glowing cyan/gold Magma Crystal Gem
+          ctx.fillStyle = '#33f6ff';
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(12, -3);
+          ctx.lineTo(7, 13);
+          ctx.lineTo(-7, 13);
+          ctx.lineTo(-12, -3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#c8ffff';
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(6, -3);
+          ctx.lineTo(0, 10);
+          ctx.lineTo(-6, -3);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Glowing Flame Pepper
+          ctx.rotate(-0.25);
+          const pGrad = ctx.createLinearGradient(-10, -12, 10, 14);
+          pGrad.addColorStop(0, '#ffee44');
+          pGrad.addColorStop(0.5, '#ff4400');
+          pGrad.addColorStop(1, '#b80000');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.moveTo(-5, -10);
+          ctx.quadraticCurveTo(10, -8, 8, 6);
+          ctx.quadraticCurveTo(4, 16, -8, 13);
+          ctx.quadraticCurveTo(0, 4, -5, -10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Green pepper stem
+          ctx.strokeStyle = '#68d331';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-2, -10);
+          ctx.quadraticCurveTo(2, -16, 6, -14);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawFireballs() {
+        for (const fb of fireballs) {
+          // 1. Warning Target Ring on the lava river
+          const pulse = 0.65 + Math.sin(fb.progress * Math.PI * 10) * 0.35;
+          ctx.save();
+          ctx.translate(fb.targetX, fb.targetY);
+          ctx.strokeStyle = `rgba(255, 255, 120, ${pulse})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 38 * (1 - fb.progress * 0.4), 18 * (1 - fb.progress * 0.4), 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 40, 0, ${0.25 + fb.progress * 0.35})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 34, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2. Parabolic Falling Fireball Meteor
+          const t = fb.progress;
+          const fx = fb.startX + (fb.targetX - fb.startX) * t;
+          const arcHeight = -190 * 4 * t * (1 - t);
+          const fy = fb.startY + (fb.targetY - fb.startY) * t + arcHeight;
+
+          ctx.save();
+          ctx.translate(fx, fy);
+          const fGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 18);
+          fGrad.addColorStop(0, '#ffffff');
+          fGrad.addColorStop(0.45, '#ffdd33');
+          fGrad.addColorStop(0.8, '#ff4400');
+          fGrad.addColorStop(1, 'rgba(255, 0, 0, 0)');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // TURBO TURTLE & SURFBOARD DRAWING
+      // ==========================================
+      function drawTurboTurtle() {
+        const px = player.x;
+        const py = player.y;
+        const pz = player.z;
+        const bob = pz <= 1 ? Math.sin(performance.now() * 0.01) * 3.5 : 0;
+
+        // Blink during damage invulnerability
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+          return;
+        }
+
+        // 1. Shadow on the molten lava surface when jumping
+        const shadowScale = clamp(1 - pz / 280, 0.35, 1);
+        ctx.save();
+        ctx.translate(px, py + 18);
+        ctx.scale(shadowScale, shadowScale);
+        if (pz <= 5) {
+          // Bright yellow heat-wake underneath surfboard when on the lava
+          const wakeGrad = ctx.createRadialGradient(0, 0, 10, -10, 0, 78);
+          wakeGrad.addColorStop(0, '#ffffff');
+          wakeGrad.addColorStop(0.4, '#ffee44');
+          wakeGrad.addColorStop(0.75, 'rgba(255, 136, 0, 0.65)');
+          wakeGrad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+          ctx.fillStyle = wakeGrad;
+          ctx.beginPath();
+          ctx.ellipse(-6, 0, 76, 24, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Dark drop shadow on the river during jumps
+          ctx.fillStyle = 'rgba(55, 8, 0, 0.48)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 56, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2. Transform for Turtle & Board (Position, Carving Tilt, and 360° Flip)
+        ctx.save();
+        ctx.translate(px, py - pz + bob);
+        ctx.rotate(player.tilt + player.flipAngle);
+
+        // Golden Invincibility Aura if active
+        if (player.superInvulnTimer > 0) {
+          const auraPulse = 1 + Math.sin(performance.now() * 0.025) * 0.12;
+          const auraGrad = ctx.createRadialGradient(0, -28, 12, 0, -28, 78 * auraPulse);
+          auraGrad.addColorStop(0, 'rgba(255, 255, 180, 0.65)');
+          auraGrad.addColorStop(0.6, 'rgba(255, 215, 0, 0.35)');
+          auraGrad.addColorStop(1, 'rgba(255, 140, 0, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(0, -28, 78 * auraPulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // --- SURFBOARD (Yellow-rimmed green turtle-shell pattern surfboard) ---
+        ctx.save();
+        ctx.translate(0, 12);
+        ctx.rotate(0.08);
+
+        // Outer golden-yellow rim
+        const rimGrad = ctx.createLinearGradient(-68, -14, 68, 18);
+        rimGrad.addColorStop(0, '#fff275');
+        rimGrad.addColorStop(0.5, '#ffbe0b');
+        rimGrad.addColorStop(1, '#e07a00');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.moveTo(-72, -6); // Pointed tail/nose left
+        ctx.quadraticCurveTo(-15, -24, 58, -6);
+        ctx.quadraticCurveTo(75, 2, 58, 14);
+        ctx.quadraticCurveTo(-15, 24, -72, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffea88';
+        ctx.stroke();
+
+        // Inner green deck with turtle-shell hexagon pattern
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-58, -5);
+        ctx.quadraticCurveTo(-12, -18, 48, -4);
+        ctx.quadraticCurveTo(60, 2, 48, 9);
+        ctx.quadraticCurveTo(-12, 17, -58, -5);
+        ctx.closePath();
+        ctx.fillStyle = '#2d7a22';
+        ctx.fill();
+        ctx.clip();
+
+        // Draw cellular green scutes inside clipped deck
+        ctx.fillStyle = '#4ead33';
+        ctx.strokeStyle = '#8be858';
+        ctx.lineWidth = 1.6;
+        const scuteCenters = [
+          [-38, -4], [-18, -8], [4, -7], [26, -4], [44, 0],
+          [-26, 4], [-5, 5], [16, 6], [36, 6], [-8, -1]
+        ];
+        for (const [sx, sy] of scuteCenters) {
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 10, 5.5, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.restore();
+
+        // --- BABY TURTLE CHARACTER ---
+        // Back Brown Shell (visible behind torso)
+        ctx.save();
+        ctx.translate(-18, -26);
+        ctx.rotate(-0.28);
+        const shellGrad = ctx.createRadialGradient(-4, -6, 4, 0, 0, 28);
+        shellGrad.addColorStop(0, '#b56727');
+        shellGrad.addColorStop(0.7, '#753910');
+        shellGrad.addColorStop(1, '#471e05');
+        ctx.fillStyle = shellGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 27, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#3b1905';
+        ctx.stroke();
+
+        // Shell scute lines
+        ctx.strokeStyle = '#d98a3c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, -10);
+        ctx.lineTo(6, -6);
+        ctx.moveTo(-16, 4);
+        ctx.lineTo(6, 4);
+        ctx.stroke();
+        ctx.restore();
+
+        // Back Leg (Right leg planted forward on board)
+        ctx.fillStyle = '#4ead28';
+        ctx.beginPath();
+        ctx.ellipse(14, -2, 11, 14, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Toes on right foot
+        ctx.fillStyle = '#68d331';
+        for (let t = 0; t < 3; t++) {
+          ctx.beginPath();
+          ctx.arc(10 + t * 5.5, 9, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Front Leg (Left leg bent in surfing stance)
+        ctx.fillStyle = '#5ec431';
+        ctx.beginPath();
+        ctx.ellipse(-15, -4, 12, 15, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        // Cute darker green spots on knee
+        ctx.fillStyle = '#3c8c1a';
+        ctx.beginPath();
+        ctx.arc(-13, -7, 3.5, 0, Math.PI * 2);
+        ctx.arc(-18, -2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Toes on left foot
+        ctx.fillStyle = '#7ef03b';
+        for (let t = 0; t < 3; t++) {
+          ctx.beginPath();
+          ctx.arc(-20 + t * 6, 9, 4.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Golden-Yellow Plastron (Belly plate)
+        const bellyGrad = ctx.createLinearGradient(-14, -42, 18, -8);
+        bellyGrad.addColorStop(0, '#ffe169');
+        bellyGrad.addColorStop(1, '#d98a26');
+        ctx.fillStyle = bellyGrad;
+        ctx.beginPath();
+        ctx.ellipse(-2, -23, 17, 20, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9e580e';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Belly plate segments
+        ctx.beginPath();
+        ctx.moveTo(-2, -41);
+        ctx.lineTo(-2, -5);
+        ctx.moveTo(-16, -26);
+        ctx.lineTo(13, -24);
+        ctx.moveTo(-15, -15);
+        ctx.lineTo(12, -14);
+        ctx.stroke();
+
+        // Outstretched Surfing Arms (Left & Right)
+        const armWave = Math.sin(player.bandanaPhase * 0.5) * 3;
+        // Back (Right) Arm reaching forward
+        ctx.fillStyle = '#56ba2c';
+        ctx.beginPath();
+        ctx.moveTo(10, -34);
+        ctx.quadraticCurveTo(28, -34 + armWave, 42, -30 + armWave);
+        ctx.quadraticCurveTo(46, -24 + armWave, 38, -22 + armWave);
+        ctx.quadraticCurveTo(24, -23 + armWave, 8, -25);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front (Left) Arm reaching back for balance
+        ctx.fillStyle = '#68d331';
+        ctx.beginPath();
+        ctx.moveTo(-12, -36);
+        ctx.quadraticCurveTo(-32, -44 - armWave, -46, -40 - armWave);
+        ctx.quadraticCurveTo(-50, -33 - armWave, -40, -30 - armWave);
+        ctx.quadraticCurveTo(-26, -32 - armWave, -10, -27);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fluttering Red Bandana around neck (animated with Math.sin wave)
+        const f1 = Math.sin(player.bandanaPhase) * 6;
+        const f2 = Math.cos(player.bandanaPhase * 1.3) * 8;
+        ctx.fillStyle = '#e62200';
+        ctx.strokeStyle = '#ff9933';
+        ctx.lineWidth = 1.5;
+
+        // Bandana tails fluttering behind neck
+        ctx.beginPath();
+        ctx.moveTo(-12, -42);
+        ctx.quadraticCurveTo(-28, -52 + f1, -42, -48 + f2);
+        ctx.quadraticCurveTo(-32, -37 + f1, -14, -36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bandana collar around neck
+        ctx.beginPath();
+        ctx.moveTo(-14, -40);
+        ctx.quadraticCurveTo(2, -34, 15, -38);
+        ctx.lineTo(4, -25);
+        ctx.quadraticCurveTo(-6, -28, -14, -40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute Baby Turtle Head
+        ctx.save();
+        ctx.translate(4, -56);
+        const headGrad = ctx.createRadialGradient(-4, -8, 4, 0, 0, 28);
+        headGrad.addColorStop(0, '#99f752');
+        headGrad.addColorStop(0.65, '#5ec431');
+        headGrad.addColorStop(1, '#3b8c19');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24, 21, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Forehead spots
+        ctx.fillStyle = '#3f961c';
+        ctx.beginPath();
+        ctx.ellipse(2, -15, 5, 3, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(-6, -13, 3, 2, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wide happy open mouth
+        ctx.fillStyle = '#380907';
+        ctx.beginPath();
+        ctx.moveTo(-9, 4);
+        ctx.quadraticCurveTo(3, 9, 14, 4);
+        ctx.quadraticCurveTo(10, 17, 1, 16);
+        ctx.quadraticCurveTo(-8, 15, -9, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pink/red tongue
+        ctx.fillStyle = '#ff5252';
+        ctx.beginPath();
+        ctx.ellipse(2, 12, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Big Expressive Brown Eyes (matching uploaded artwork)
+        [
+          { ex: -6, ey: -3, rx: 7.5, ry: 9 },
+          { ex: 13, ey: -2, rx: 6.5, ry: 8 }
+        ].forEach((eye) => {
+          // White sclera
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(eye.ex, eye.ey, eye.rx, eye.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2d5e12';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Rich warm brown iris
+          ctx.fillStyle = '#6e2c0b';
+          ctx.beginPath();
+          ctx.ellipse(eye.ex + 1, eye.ey, eye.rx * 0.68, eye.ry * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark pupil
+          ctx.fillStyle = '#120502';
+          ctx.beginPath();
+          ctx.arc(eye.ex + 1.2, eye.ey, eye.rx * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bright white eye highlights
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eye.ex - 1.5, eye.ey - 2.8, eye.rx * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Cute nostrils
+        ctx.fillStyle = '#265c0e';
+        ctx.beginPath();
+        ctx.arc(5, 2, 1.3, 0, Math.PI * 2);
+        ctx.arc(9, 2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore(); // End head
+        ctx.restore(); // End player transform
+      }
+
+      // ==========================================
+      // HUD & EFFECTS RENDERING
+      // ==========================================
+      function drawParticlesAndText() {
+        // Speed lines behind surfboard
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const sl of speedLines) {
+          const alpha = sl.life / sl.maxLife;
+          ctx.strokeStyle = `rgba(255, 252, 180, ${alpha * 0.85})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(sl.x, sl.y);
+          ctx.lineTo(sl.x - sl.len, sl.y + 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Sparks & Splash Particles
+        for (const p of particles) {
+          const alpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (p.glow) {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8;
+          }
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Pop-up Text ("RADICAL! +100", "COWABUNGA!", "OUCH!")
+        for (const ft of floatingTexts) {
+          const alpha = clamp(ft.life / ft.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(ft.x, ft.y);
+          ctx.scale(ft.scale, ft.scale);
+          ctx.font = '900 22px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#330800';
+          ctx.strokeText(ft.text, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function drawTurtleShellIcon(x, y, active) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = active ? 1 : 0.25;
+
+        // Outer shell rim
+        ctx.fillStyle = active ? '#7ef03b' : '#555';
+        ctx.strokeStyle = '#1b4707';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner brown/gold shell dome
+        ctx.fillStyle = active ? '#d97724' : '#444';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hexagon center scute
+        ctx.strokeStyle = '#ffe082';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawHUD() {
+        ctx.save();
+
+        // Top Translucent Arcade Bar
+        const hudGrad = ctx.createLinearGradient(0, 0, 0, 68);
+        hudGrad.addColorStop(0, 'rgba(20, 4, 2, 0.82)');
+        hudGrad.addColorStop(1, 'rgba(20, 4, 2, 0)');
+        ctx.fillStyle = hudGrad;
+        ctx.fillRect(0, 0, W, 68);
+
+        // 1. Lives (3 Turtle Shell Icons on Top Left)
+        ctx.font = '800 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#ffb38a';
+        ctx.textAlign = 'left';
+        ctx.fillText('ESCUDOS DE CASCO', 22, 20);
+        for (let i = 0; i < player.maxHearts; i++) {
+          drawTurtleShellIcon(36 + i * 36, 42, i < player.hearts);
+        }
+
+        // 2. Radical Meter & Combo Multiplier (Center-Left)
+        const meterX = 165;
+        const meterY = 30;
+        const meterW = 170;
+        const meterH = 16;
+
+        ctx.font = '800 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = radicalActiveTimer > 0 ? '#7ef03b' : '#ffe082';
+        const multLabel = radicalActiveTimer > 0
+          ? 'TURBO RADICAL 2X!'
+          : `MEDIDOR RADICAL ${comboCount > 0 ? '(' + comboCount + 'x MANOBRA)' : ''}`;
+        ctx.fillText(multLabel, meterX, 20);
+
+        // Meter background
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.strokeStyle = 'rgba(255, 190, 80, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(meterX, meterY, meterW, meterH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Meter fill
+        const fillW = Math.max(0, (radicalMeter / 100) * (meterW - 4));
+        if (fillW > 0) {
+          const mGrad = ctx.createLinearGradient(meterX, 0, meterX + meterW, 0);
+          if (radicalActiveTimer > 0) {
+            mGrad.addColorStop(0, '#7ef03b');
+            mGrad.addColorStop(1, '#ffff55');
+          } else {
+            mGrad.addColorStop(0, '#ff6600');
+            mGrad.addColorStop(1, '#ffee44');
+          }
+          ctx.fillStyle = mGrad;
+          ctx.beginPath();
+          ctx.roundRect(meterX + 2, meterY + 2, fillW, meterH - 4, 6);
+          ctx.fill();
+        }
+
+        // Super Invincibility status pill
+        if (player.superInvulnTimer > 0) {
+          ctx.fillStyle = '#ffe66d';
+          ctx.font = '900 13px "Segoe UI", sans-serif';
+          ctx.fillText(`★ INVENCÍVEL: ${player.superInvulnTimer.toFixed(1)}s`, 360, 43);
+        }
+
+        // 3. Score & High Score (Top Right)
+        ctx.textAlign = 'right';
+        ctx.font = '800 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#ffb38a';
+        ctx.fillText('PONTOS', W - 150, 20);
+        ctx.fillText('RECORDE', W - 22, 20);
+
+        ctx.font = '900 26px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#ff5500';
+        ctx.shadowBlur = 10;
+        ctx.fillText(Math.floor(score).toLocaleString(), W - 150, 48);
+
+        ctx.fillStyle = '#ffe66d';
+        const displayBest = Math.max(highScore, Math.floor(score));
+        ctx.fillText(displayBest.toLocaleString(), W - 22, 48);
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // MAIN RENDER & ANIMATION LOOP
+      // ==========================================
+      let lastTime = performance.now();
+
+      function render() {
+        ctx.save();
+        if (screenShake > 0) {
+          const dx = (Math.random() - 0.5) * screenShake * 1.8;
+          const dy = (Math.random() - 0.5) * screenShake * 1.8;
+          ctx.translate(dx, dy);
+        }
+
+        drawSkyAndVolcano();
+        drawLavaRiver();
+
+        // Sort surface objects by Y for clean depth layering
+        for (const r of ramps) drawRamp(r);
+        for (const c of collectibles) drawCollectible(c);
+        drawFireballs();
+
+        // Draw boulders behind player first, then player, then foreground boulders
+        for (const ob of obstacles) {
+          if (ob.y < player.y) drawBoulder(ob);
+        }
+
+        drawTurboTurtle();
+
+        for (const ob of obstacles) {
+          if (ob.y >= player.y) drawBoulder(ob);
+        }
+
+        drawParticlesAndText();
+        ctx.restore();
+
+        if (gameState === 'PLAYING') {
+          drawHUD();
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
+

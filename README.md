@@ -10,6 +10,7 @@ Páginas públicas, ferramentas e recursos interativos servidos via **GitHub Pag
 
 - **Raiz (`index.html`)** — Hub central com barra de navegação global, cartões estáticos de acesso rápido e auto-listagem dinâmica via GitHub API.
 - **`keroshop/`** — Documentos e status comercial da plataforma Keroshop.
+- **`creative-mode/`** — Mini-jogos em HTML único (Astro-Gato, Tartaruga Turbo).
 - **`venture-capital/`** — Inteligência de mercado de venture capital, diretório de 184 investidores, 70 gestoras/incubadoras e templates de modelagem financeira (DRE).
 - **`.nojekyll`** — Desativa o processamento Jekyll, garantindo que os arquivos HTML/CSS/JS sejam servidos exatamente como versionados.
 
